@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { ADMIN_BOOTSTRAP_EMAIL, auth, db, handleFirestoreError, OperationType } from './firebase';
+import { autoTranslateInBackground } from './autoTranslateService';
 
 export const CONSULTING_TYPES = [
   'Consultoria estratégica de TI',
@@ -151,6 +152,9 @@ export async function submitConsultancyRequest(
 
   try {
     await batch.commit();
+    if (sanitizedNotes) {
+      autoTranslateInBackground({ notes: sanitizedNotes });
+    }
     return ticketCode;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `consultancyRequests/${ticketCode}`);
@@ -169,13 +173,17 @@ export async function trackConsultancyTicket(
     const snap = await getDoc(doc(db, 'consultancyStatus', code));
     if (!snap.exists()) return null;
     const data = snap.data();
+    const adminResponse = String(data.adminResponse ?? '');
+    if (adminResponse.trim()) {
+      autoTranslateInBackground({ adminResponse });
+    }
     return {
       ticketCode: String(data.ticketCode),
       consultingType: data.consultingType as ConsultingType,
       urgency: data.urgency as ConsultingUrgency,
       preferredDate: String(data.preferredDate ?? ''),
       status: data.status as ConsultingStatus,
-      adminResponse: String(data.adminResponse ?? ''),
+      adminResponse,
       createdAt: toDate(data.createdAt),
       updatedAt: toDate(data.updatedAt),
     };

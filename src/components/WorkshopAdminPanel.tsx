@@ -68,6 +68,8 @@ import {
   type WorkshopRepairService,
   type WorkshopTechnicianRecord,
 } from '../lib/workshopService';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 
 type AdminModuleTab =
   | 'ordens'
@@ -104,6 +106,7 @@ function formatMT(val: number): string {
 }
 
 export function WorkshopAdminPanel() {
+  const { language } = useLanguage();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isStaff, setIsStaff] = useState(false);
@@ -1513,7 +1516,7 @@ export function WorkshopAdminPanel() {
                           <div className="flex items-center justify-between font-semibold text-[#0A2540]">
                             <span>{h.action}</span>
                             <span className="font-mono text-[11px] font-normal text-slate-500">
-                              {new Date(h.dateIso).toLocaleString('pt-PT')}
+                              {new Date(h.dateIso).toLocaleString(getIntlLocale(language))}
                             </span>
                           </div>
                           <p className="mt-0.5 text-slate-600">{h.note}</p>

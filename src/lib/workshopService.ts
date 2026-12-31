@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { checkIsAdminUser } from './consultancyService';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { autoTranslateInBackground } from './autoTranslateService';
 
 export const WORKSHOP_EQUIPMENT_TYPES = [
   'Computador Desktop',
@@ -454,6 +455,10 @@ export async function submitPublicWorkshopRepair(
 
   try {
     await batch.commit();
+    const desc = payload.problemDescription.trim();
+    if (desc) {
+      autoTranslateInBackground({ problemDescription: desc });
+    }
     return orderCode;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `workshopOrders/${orderCode}`);

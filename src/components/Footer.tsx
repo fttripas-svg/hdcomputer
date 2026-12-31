@@ -188,11 +188,11 @@ export function Footer({ onNavigate }: FooterProps) {
                   aria-label="HD Computer — Voltar ao início"
                   className="group block text-left transition-transform hover:scale-[1.02] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F5B922]"
                 >
-                  <div className="inline-flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-[0_8px_28px_rgba(56,189,248,0.28)] ring-2 ring-[#F5B922]/75 transition-shadow group-hover:ring-[#FFD43B]">
+                  <div className="inline-flex items-center justify-center bg-transparent p-0">
                     <img
                       src={IMAGES.logo}
                       alt="HD Computer — Tecnologia ao seu alcance"
-                      className="h-24 w-auto object-contain sm:h-28"
+                      className="h-32 w-auto object-contain drop-shadow-[0_0_10px_rgba(255,255,255,0.85)] drop-shadow-[0_0_3px_rgba(255,255,255,0.95)] sm:h-40"
                     />
                   </div>
                 </button>

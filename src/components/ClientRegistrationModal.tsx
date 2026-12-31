@@ -164,13 +164,11 @@ export function ClientRegistrationModal({
         {/* Header */}
         <div className="flex items-center justify-between bg-[#0A1628] px-4 py-3 text-white">
           <div className="flex items-center gap-2.5">
-            <div className="rounded-lg bg-white px-1.5 py-0.5">
-              <img
-                src={IMAGES.logo}
-                alt="HD Computer"
-                className="h-8 w-auto object-contain"
-              />
-            </div>
+            <img
+              src={IMAGES.logo}
+              alt="HD Computer"
+              className="h-10 w-auto object-contain drop-shadow-[0_0_6px_rgba(255,255,255,0.75)]"
+            />
             <div>
               <h3 id="client-reg-title" className="font-display text-base font-bold text-[#E7C980]">
                 {currentProfile

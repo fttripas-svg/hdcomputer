@@ -181,7 +181,7 @@ service cloud.firestore {
         item.name is string && item.name.size() >= 1 && item.name.size() <= 140 &&
         item.sizeLabel is string && item.sizeLabel.size() >= 1 && item.sizeLabel.size() <= 32 &&
         item.mimeType is string && item.mimeType.size() <= 100 &&
-        item.previewDataUrl is string && item.previewDataUrl.size() <= 90000;
+        item.previewDataUrl is string && item.previewDataUrl.size() <= 240000;
     }
 
     function isValidAttachmentList(arr) {

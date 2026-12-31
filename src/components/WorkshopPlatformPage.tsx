@@ -45,6 +45,8 @@ import {
 import type { PageId } from '../routes';
 import { SafeImage } from './SafeImage';
 import { WorkshopAdminPanel } from './WorkshopAdminPanel';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 
 type WorkshopTab = 'publica' | 'consultar' | 'painel';
 
@@ -92,6 +94,7 @@ interface WorkshopPlatformPageProps {
 }
 
 export function WorkshopPlatformPage({ onNavigate }: WorkshopPlatformPageProps) {
+  const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState<WorkshopTab>('publica');
   const formNameRef = useRef<HTMLInputElement>(null);
   const formSectionRef = useRef<HTMLDivElement>(null);
@@ -1055,7 +1058,7 @@ export function WorkshopPlatformPage({ onNavigate }: WorkshopPlatformPageProps) 
                           <div className="flex items-center justify-between font-semibold text-[#0A2540]">
                             <span>{h.action}</span>
                             <span className="font-mono text-[11px] font-normal text-slate-500">
-                              {new Date(h.dateIso).toLocaleString('pt-PT')}
+                              {new Date(h.dateIso).toLocaleString(getIntlLocale(language))}
                             </span>
                           </div>
                           <p className="mt-0.5 text-slate-600">{h.note}</p>

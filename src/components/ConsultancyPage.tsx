@@ -38,6 +38,8 @@ import type { PageId } from '../routes';
 import { ConsultancyAdminPanel } from './ConsultancyAdminPanel';
 import { SafeImage } from './SafeImage';
 import { ScrollReveal } from './ScrollReveal';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 
 type ConsultancyTab = 'solicitar' | 'acompanhar' | 'admin';
 
@@ -225,6 +227,7 @@ export function ConsultancyPage({
   initialTab = 'solicitar',
   onNavigate,
 }: ConsultancyPageProps) {
+  const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState<ConsultancyTab>(initialTab);
   const [activeCategoryModal, setActiveCategoryModal] =
     useState<ConsultancyServiceCard | null>(null);
@@ -1135,7 +1138,7 @@ export function ConsultancyPage({
                   </p>
                   {trackedResult.updatedAt && (
                     <p className="mt-3 text-[11px] text-slate-400">
-                      Última actualização: {trackedResult.updatedAt.toLocaleString('pt-PT')}
+                      Última actualização: {trackedResult.updatedAt.toLocaleString(getIntlLocale(language))}
                     </p>
                   )}
                 </div>

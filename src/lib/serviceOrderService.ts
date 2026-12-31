@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { autoTranslateInBackground } from './autoTranslateService';
 
 export type ClientType = 'Empresa' | 'Individual';
 
@@ -302,7 +303,7 @@ function compressImageToDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => resolve('');
       img.onload = () => {
-        const maxSide = 600;
+        const maxSide = 1200;
         let width = img.width;
         let height = img.height;
         if (width > maxSide || height > maxSide) {
@@ -323,10 +324,28 @@ function compressImageToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
-        resolve(dataUrl.length <= 85000 ? dataUrl : '');
+        let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        if (dataUrl.length > 200000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.62);
+        }
+        resolve(dataUrl.length <= 235000 ? dataUrl : '');
       };
       img.src = typeof reader.result === 'string' ? reader.result : '';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function readDocumentAsDataUrl(file: File): Promise<string> {
+  if (file.size > 175 * 1024) {
+    return Promise.resolve('');
+  }
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = () => {
+      const res = typeof reader.result === 'string' ? reader.result : '';
+      resolve(res.length <= 235000 ? res : '');
     };
     reader.readAsDataURL(file);
   });
@@ -342,11 +361,22 @@ export async function prepareServiceAttachments(
   const prepared = await Promise.all(
     files.map(async (file): Promise<ServiceAttachmentItem> => {
       const isImage = file.type.startsWith('image/');
-      const previewDataUrl = isImage ? await compressImageToDataUrl(file) : '';
+      const previewDataUrl = isImage
+        ? await compressImageToDataUrl(file)
+        : await readDocumentAsDataUrl(file);
+      const inferredMime =
+        file.type ||
+        (file.name.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : file.name.toLowerCase().endsWith('.txt')
+            ? 'text/plain'
+            : file.name.toLowerCase().endsWith('.csv')
+              ? 'text/csv'
+              : 'application/octet-stream');
       return {
         name: file.name.trim().slice(0, 140) || 'anexo',
         sizeLabel: formatFileSize(file.size).slice(0, 32),
-        mimeType: (file.type || 'application/octet-stream').slice(0, 100),
+        mimeType: inferredMime.slice(0, 100),
         previewDataUrl,
       };
     })
@@ -369,7 +399,7 @@ export async function submitServiceOrder(
       sizeLabel: att.sizeLabel.trim().slice(0, 32) || '0 KB',
       mimeType: att.mimeType.trim().slice(0, 100),
       previewDataUrl:
-        att.previewDataUrl.length <= 85000 ? att.previewDataUrl : '',
+        att.previewDataUrl.length <= 238000 ? att.previewDataUrl : '',
     }));
 
   const initialHistory: ServiceHistoryItem[] = [
@@ -430,6 +460,10 @@ export async function submitServiceOrder(
 
   try {
     await batch.commit();
+    const desc = payload.problemDescription.trim();
+    if (desc) {
+      autoTranslateInBackground({ problemDescription: desc });
+    }
     return orderCode;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `serviceOrders/${orderCode}`);
@@ -448,6 +482,18 @@ export async function trackServiceOrder(
     const snap = await getDoc(doc(db, 'serviceOrderStatus', code));
     if (!snap.exists()) return null;
     const data = snap.data();
+    const adminNotes = String(data.adminNotes ?? '');
+    const history = Array.isArray(data.history)
+      ? (data.history as ServiceHistoryItem[])
+      : [];
+    const bgFields: Record<string, string> = {};
+    if (adminNotes.trim()) bgFields.adminNotes = adminNotes;
+    history.slice(-4).forEach((h, i) => {
+      if (h.note?.trim()) bgFields[`h_${i}`] = h.note;
+    });
+    if (Object.keys(bgFields).length > 0) {
+      autoTranslateInBackground(bgFields);
+    }
     return {
       orderCode: String(data.orderCode),
       clientType: data.clientType as ClientType,
@@ -459,10 +505,8 @@ export async function trackServiceOrder(
       quoteCurrency: data.quoteCurrency === 'USD' ? 'USD' : 'MT',
       paymentStatus: (data.paymentStatus ?? 'Pendente') as PaymentStatus,
       amountPaid: Number(data.amountPaid ?? 0),
-      adminNotes: String(data.adminNotes ?? ''),
-      history: Array.isArray(data.history)
-        ? (data.history as ServiceHistoryItem[])
-        : [],
+      adminNotes,
+      history,
       createdAt: toDate(data.createdAt),
       updatedAt: toDate(data.updatedAt),
     };

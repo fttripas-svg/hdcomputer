@@ -231,7 +231,7 @@
         },
         "attachments": {
           "type": "array",
-          "description": "Até 3 anexos (nome, tamanho, tipo MIME e miniatura comprimida opcional)."
+          "description": "Até 3 anexos (nome, tamanho, tipo MIME e conteúdo/miniatura em data URL até 240KB)."
         },
         "preferredDate": {
           "type": "string",

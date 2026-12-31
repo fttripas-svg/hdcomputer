@@ -561,11 +561,11 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
       <div className="bg-gradient-to-r from-[#041838] via-[#07265B] to-[#010C26] text-white">
         <div className="flex w-full flex-wrap items-center justify-between gap-2 px-2 py-2 sm:px-3">
           <div className="flex items-center gap-3">
-            <div className="flex shrink-0 items-center justify-center rounded-xl bg-white px-2 py-1 shadow-md ring-2 ring-[#F5B922]/70 sm:px-2.5 sm:py-1.5">
+            <div className="flex shrink-0 items-center justify-center bg-transparent">
               <img
                 src={IMAGES.logo}
                 alt="HD Computer — Tecnologia ao seu alcance"
-                className="h-10 w-auto object-contain sm:h-12"
+                className="h-14 w-auto object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.85)] sm:h-16"
               />
             </div>
             <div>

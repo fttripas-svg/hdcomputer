@@ -102,7 +102,7 @@ const CLOCK_LOCALES: Record<AppLanguageCode, string> = {
 };
 
 function LiveTopClock() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -129,7 +129,7 @@ function LiveTopClock() {
   return (
     <div
       data-no-translate="true"
-      aria-label="Data e hora em tempo real"
+      aria-label={t('Data e hora em tempo real')}
       className="inline-flex items-center gap-1.5 rounded-full border border-[#F5B922]/45 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold tracking-tight text-[#FFD43B] shadow-inner backdrop-blur-xs whitespace-nowrap"
     >
       <Clock className="h-3.5 w-3.5 shrink-0 text-[#F5B922]" aria-hidden="true" />
@@ -141,7 +141,7 @@ function LiveTopClock() {
 }
 
 function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <div
@@ -152,11 +152,11 @@ function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     >
       <span className="inline-flex items-center gap-1 shrink-0 text-[#FFD43B]">
         <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-        {compact && <span className="text-white/90">Idioma</span>}
+        {compact && <span className="text-white/90">{t('Idioma')}</span>}
       </span>
       <select
         data-no-translate="true"
-        aria-label="Selecionar idioma"
+        aria-label={t('Selecionar idioma')}
         value={language}
         onChange={(e) => setLanguage(e.target.value as AppLanguageCode)}
         className={`cursor-pointer bg-transparent font-bold text-white focus:outline-none ${
@@ -438,13 +438,13 @@ export function Header({
               type="button"
               onClick={() => navigateAndClose('inicio')}
               aria-label="HD Computer — Página Inicial"
-              className="flex shrink-0 items-center rounded-xl bg-white px-2.5 py-1 shadow-sm ring-1 ring-[#F5B922]/50 transition-all hover:opacity-95 hover:ring-[#F5B922] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5B922]"
+              className="flex shrink-0 items-center bg-transparent p-0 transition-transform hover:scale-[1.02] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5B922]"
             >
               <img
                 src={IMAGES.logo}
                 alt="HD Computer — Tecnologia ao seu alcance"
                 loading="eager"
-                className="block h-14 w-auto shrink-0 object-contain sm:h-16 lg:h-[72px]"
+                className="block h-24 w-auto shrink-0 object-contain sm:h-28 lg:h-[122px]"
               />
             </button>
 

@@ -120,11 +120,11 @@ export function PortalAuthCard({
   return (
     <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-[#F5B922]/40 bg-white shadow-[0_18px_50px_rgba(4,24,56,0.14)]">
       <div className="bg-gradient-to-br from-[#041838] via-[#07265B] to-[#010C26] px-6 py-7 text-center text-white">
-        <div className="mx-auto mb-3 inline-flex items-center justify-center rounded-xl bg-white px-3 py-1.5 shadow-md ring-2 ring-[#F5B922]/70">
+        <div className="mx-auto mb-3 inline-flex items-center justify-center bg-transparent">
           <img
             src={IMAGES.logo}
             alt="HD Computer"
-            className="h-12 w-auto object-contain"
+            className="h-16 w-auto object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.85)]"
           />
         </div>
         <p className="text-[11px] font-bold uppercase tracking-widest text-[#F5B922]">

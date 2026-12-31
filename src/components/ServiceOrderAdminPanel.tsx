@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -29,11 +30,16 @@ import {
   Paperclip,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   User as UserIcon,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { buildWhatsAppUrl, IMAGES, SITE_CONFIG } from '../data/siteData';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
+import { autoTranslateInBackground } from '../lib/autoTranslateService';
 import { checkIsAdminUser } from '../lib/consultancyService';
 import {
   ADMIN_BOOTSTRAP_EMAIL,
@@ -52,9 +58,52 @@ import {
   type ClientType,
   type PaymentMethod,
   type PaymentStatus,
+  type ServiceAttachmentItem,
   type ServiceOrderRecord,
   type ServiceOrderStatus,
 } from '../lib/serviceOrderService';
+
+function decodeDataUrlToBytes(dataUrl: string): { mime: string; bytes: Uint8Array } | null {
+  if (!dataUrl.startsWith('data:')) return null;
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const header = dataUrl.slice(5, commaIdx);
+  const rawData = dataUrl.slice(commaIdx + 1);
+  const isBase64 = header.includes(';base64');
+  const mime = header.split(';')[0] || 'application/octet-stream';
+  try {
+    if (isBase64) {
+      const binary = atob(rawData);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return { mime, bytes };
+    }
+    const decoded = decodeURIComponent(rawData);
+    return { mime, bytes: new TextEncoder().encode(decoded) };
+  } catch {
+    return null;
+  }
+}
+
+function isImageAttachment(att: ServiceAttachmentItem): boolean {
+  return (
+    att.mimeType.startsWith('image/') ||
+    /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(att.name)
+  );
+}
+
+function isPdfAttachment(att: ServiceAttachmentItem): boolean {
+  return att.mimeType.includes('pdf') || /\.pdf$/i.test(att.name);
+}
+
+function isTextAttachment(att: ServiceAttachmentItem): boolean {
+  return (
+    att.mimeType.startsWith('text/') ||
+    /\.(txt|csv|log|md|json)$/i.test(att.name)
+  );
+}
 
 const ORDER_STATUS_DOT: Record<ServiceOrderStatus, string> = {
   Recebido: 'bg-[#C29A42]',
@@ -67,6 +116,7 @@ const ORDER_STATUS_DOT: Record<ServiceOrderStatus, string> = {
 };
 
 export function ServiceOrderAdminPanel() {
+  const { language } = useLanguage();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -100,6 +150,19 @@ export function ServiceOrderAdminPanel() {
   const [editHistoryNote, setEditHistoryNote] = useState('');
   const [savingUpdate, setSavingUpdate] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+
+  // Document viewer & reply modal state
+  const [openedDocument, setOpenedDocument] = useState<{
+    att: ServiceAttachmentItem;
+    index: number;
+  } | null>(null);
+  const [docBlobUrl, setDocBlobUrl] = useState('');
+  const [docTextPreview, setDocTextPreview] = useState('');
+  const [docReplyText, setDocReplyText] = useState('');
+  const [savingDocReply, setSavingDocReply] = useState(false);
+  const [docReplyNotice, setDocReplyNotice] = useState<{ ok: boolean; text: string } | null>(
+    null
+  );
 
   const refreshOrders = useCallback(async () => {
     setLoadingList(true);
@@ -161,7 +224,62 @@ export function ServiceOrderAdminPanel() {
     setEditAdminNotes(selectedOrder.adminNotes);
     setEditHistoryNote('');
     setSaveMessage('');
+    setOpenedDocument(null);
+    setDocReplyText('');
+    setDocReplyNotice(null);
   }, [selectedOrder]);
+
+  useEffect(() => {
+    if (!openedDocument?.att.previewDataUrl) {
+      setDocBlobUrl('');
+      setDocTextPreview('');
+      return;
+    }
+
+    const decoded = decodeDataUrlToBytes(openedDocument.att.previewDataUrl);
+    if (!decoded) {
+      setDocBlobUrl('');
+      setDocTextPreview('');
+      return;
+    }
+
+    if (isTextAttachment(openedDocument.att)) {
+      try {
+        setDocTextPreview(new TextDecoder('utf-8').decode(decoded.bytes));
+      } catch {
+        setDocTextPreview('');
+      }
+    } else {
+      setDocTextPreview('');
+    }
+
+    const blob = new Blob([decoded.bytes.buffer as ArrayBuffer], {
+      type: openedDocument.att.mimeType || decoded.mime,
+    });
+    const nextUrl = URL.createObjectURL(blob);
+    setDocBlobUrl(nextUrl);
+
+    return () => {
+      URL.revokeObjectURL(nextUrl);
+    };
+  }, [openedDocument]);
+
+  useEffect(() => {
+    if (!openedDocument) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenedDocument(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openedDocument]);
+
+  const openAttachmentModal = (att: ServiceAttachmentItem, index: number) => {
+    setOpenedDocument({ att, index });
+    setDocReplyText('');
+    setDocReplyNotice(null);
+  };
 
   const handleEmailSignIn = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -323,6 +441,85 @@ export function ServiceOrderAdminPanel() {
       setSaveMessage('Erro ao guardar actualização. Verifique a sua sessão administrativa.');
     } finally {
       setSavingUpdate(false);
+    }
+  };
+
+  const handleSendDocumentReply = async () => {
+    if (!selectedOrder || !openedDocument) return;
+    const cleanReply = docReplyText.trim();
+    if (!cleanReply) {
+      setDocReplyNotice({
+        ok: false,
+        text: 'Escreva uma resposta para o cliente antes de guardar.',
+      });
+      return;
+    }
+
+    setSavingDocReply(true);
+    setDocReplyNotice(null);
+
+    const parsedQuote = parseFloat(editQuoteAmount) || 0;
+    const parsedPaid = parseFloat(editAmountPaid) || 0;
+    const authorLabel = user?.displayName || user?.email || 'Equipa HD Computer';
+    const docEntryLine = `[Documento "${openedDocument.att.name}"]: ${cleanReply}`;
+    const existingNotes = editAdminNotes.trim();
+    const combinedNotes = existingNotes ? `${existingNotes}\n\n${docEntryLine}` : docEntryLine;
+    const nextAdminNotes =
+      combinedNotes.length > 2000
+        ? combinedNotes.slice(combinedNotes.length - 2000)
+        : combinedNotes;
+
+    try {
+      const nextHistory = await updateServiceOrderAdmin(
+        selectedOrder,
+        {
+          status: editStatus,
+          assignedTechnician: editTechnician,
+          quoteAmount: parsedQuote,
+          quoteCurrency: editQuoteCurrency,
+          paymentStatus: editPaymentStatus,
+          amountPaid: parsedPaid,
+          paymentMethod: editPaymentMethod,
+          adminNotes: nextAdminNotes,
+          historyNote: `Resposta ao documento (${openedDocument.att.name}): ${cleanReply}`,
+        },
+        authorLabel
+      );
+
+      autoTranslateInBackground({ docReply: cleanReply, docEntryLine });
+
+      setEditAdminNotes(nextAdminNotes);
+      setOrders((prev) =>
+        prev.map((item) =>
+          item.orderCode === selectedOrder.orderCode
+            ? {
+                ...item,
+                status: editStatus,
+                assignedTechnician: editTechnician.trim(),
+                quoteAmount: parsedQuote,
+                quoteCurrency: editQuoteCurrency,
+                paymentStatus: editPaymentStatus,
+                amountPaid: parsedPaid,
+                paymentMethod: editPaymentMethod,
+                adminNotes: nextAdminNotes,
+                history: nextHistory,
+                updatedAt: new Date(),
+              }
+            : item
+        )
+      );
+      setDocReplyText('');
+      setDocReplyNotice({
+        ok: true,
+        text: `Resposta ao documento "${openedDocument.att.name}" guardada e visível para o cliente.`,
+      });
+    } catch {
+      setDocReplyNotice({
+        ok: false,
+        text: 'Erro ao guardar resposta ao documento. Verifique a sua sessão administrativa.',
+      });
+    } finally {
+      setSavingDocReply(false);
     }
   };
 
@@ -854,32 +1051,49 @@ export function ServiceOrderAdminPanel() {
 
                 {selectedOrder.attachments.length > 0 && (
                   <div className="border-t border-[#E2E8F0] pt-3 sm:col-span-2">
-                    <dt className="flex items-center gap-1.5 text-xs font-semibold text-[#0A1628]">
-                      <Paperclip className="h-3.5 w-3.5 text-[#87631B]" />
-                      Fotografias e documentos anexados ({selectedOrder.attachments.length})
+                    <dt className="flex items-center justify-between gap-2 text-xs font-semibold text-[#0A1628]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Paperclip className="h-3.5 w-3.5 text-[#87631B]" />
+                        Fotografias e documentos anexados ({selectedOrder.attachments.length})
+                      </span>
+                      <span className="text-[11px] font-normal text-slate-500">
+                        Clique num ficheiro para abrir e responder
+                      </span>
                     </dt>
                     <dd className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                       {selectedOrder.attachments.map((att, idx) => (
-                        <div
+                        <button
                           key={`${att.name}-${idx}`}
-                          className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white p-2"
+                          type="button"
+                          onClick={() => openAttachmentModal(att, idx)}
+                          className="group overflow-hidden rounded-lg border border-[#E2E8F0] bg-white p-2 text-left transition-all hover:border-[#C29A42] hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29A42]"
                         >
-                          {att.previewDataUrl ? (
+                          {att.previewDataUrl && isImageAttachment(att) ? (
                             <img
                               src={att.previewDataUrl}
                               alt={att.name}
-                              className="h-24 w-full rounded object-cover"
+                              data-no-lightbox="true"
+                              className="h-24 w-full rounded object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                             />
                           ) : (
-                            <div className="flex h-24 w-full items-center justify-center rounded bg-[#F6F8FB] text-[#0A1628]">
+                            <div className="flex h-24 w-full flex-col items-center justify-center gap-1 rounded bg-[#F6F8FB] text-[#0A1628] transition-colors group-hover:bg-[#FBF7EE]">
                               <FileText className="h-7 w-7 text-[#87631B]" />
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                {isPdfAttachment(att) ? 'PDF' : 'Documento'}
+                              </span>
                             </div>
                           )}
                           <p className="mt-1.5 truncate text-[11px] font-semibold text-[#0A1628]">
                             {att.name}
                           </p>
-                          <p className="text-[10px] text-slate-500">{att.sizeLabel}</p>
-                        </div>
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px]">
+                            <span className="text-slate-500">{att.sizeLabel}</span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#87631B] group-hover:text-[#0A1628]">
+                              <Eye className="h-3 w-3" aria-hidden="true" />
+                              Abrir e responder
+                            </span>
+                          </div>
+                        </button>
                       ))}
                     </dd>
                   </div>
@@ -1121,7 +1335,7 @@ export function ServiceOrderAdminPanel() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[#0A1628]">{ev.action}</span>
                         <span className="font-mono-num text-[11px] text-slate-500">
-                          {new Date(ev.dateIso).toLocaleString('pt-PT')}
+                          {new Date(ev.dateIso).toLocaleString(getIntlLocale(language))}
                         </span>
                       </div>
                       {ev.note && (
@@ -1143,6 +1357,218 @@ export function ServiceOrderAdminPanel() {
           )}
         </div>
       </div>
+
+      {/* Document Viewer & Client Reply Modal */}
+      {selectedOrder && openedDocument && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="service-doc-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060E1A]/80 p-3 backdrop-blur-xs sm:p-5"
+          onClick={() => setOpenedDocument(null)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#C29A42]/50 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between gap-3 bg-[#0A1628] px-5 py-3.5 text-white">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E7C980]">
+                  Documento do Pedido {selectedOrder.orderCode} · {selectedOrder.fullName}
+                </p>
+                <h4
+                  id="service-doc-modal-title"
+                  className="truncate text-sm font-bold text-white sm:text-base"
+                >
+                  {openedDocument.att.name}
+                </h4>
+                <p className="text-[11px] text-slate-300">
+                  {openedDocument.att.mimeType || 'Ficheiro'} · {openedDocument.att.sizeLabel}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {openedDocument.att.previewDataUrl && (
+                  <a
+                    href={docBlobUrl || openedDocument.att.previewDataUrl}
+                    download={openedDocument.att.name}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#C29A42] px-3 py-1.5 text-xs font-bold text-[#060E1A] transition-colors hover:bg-[#D4B05C]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Descarregar
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOpenedDocument(null)}
+                  aria-label="Fechar janela do documento"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body: Preview + Reply */}
+            <div className="overflow-y-auto p-5 space-y-5">
+              {/* Document Preview Area */}
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F6F8FB] p-3">
+                {openedDocument.att.previewDataUrl ? (
+                  isImageAttachment(openedDocument.att) ? (
+                    <div className="flex justify-center">
+                      <img
+                        src={docBlobUrl || openedDocument.att.previewDataUrl}
+                        alt={openedDocument.att.name}
+                        data-no-lightbox="true"
+                        className="max-h-[46vh] w-auto rounded-lg object-contain shadow-xs"
+                      />
+                    </div>
+                  ) : isPdfAttachment(openedDocument.att) ? (
+                    <div className="space-y-2">
+                      <iframe
+                        src={docBlobUrl || openedDocument.att.previewDataUrl}
+                        title={openedDocument.att.name}
+                        className="h-[46vh] w-full rounded-lg border border-[#E2E8F0] bg-white"
+                      />
+                      <p className="text-center text-[11px] text-slate-500">
+                        Se o PDF não carregar na pré-visualização, utilize o botão Descarregar acima.
+                      </p>
+                    </div>
+                  ) : isTextAttachment(openedDocument.att) && docTextPreview ? (
+                    <pre className="max-h-[44vh] overflow-auto whitespace-pre-wrap rounded-lg border border-[#E2E8F0] bg-white p-4 font-mono text-xs leading-relaxed text-[#0A1628]">
+                      {docTextPreview}
+                    </pre>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+                      <FileText className="h-12 w-12 text-[#87631B]" aria-hidden="true" />
+                      <div>
+                        <p className="text-sm font-semibold text-[#0A1628]">
+                          {openedDocument.att.name}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Este formato não possui pré-visualização directa no navegador. Descarregue o documento para o abrir no seu dispositivo e responda abaixo ao cliente.
+                        </p>
+                      </div>
+                      <a
+                        href={docBlobUrl || openedDocument.att.previewDataUrl}
+                        download={openedDocument.att.name}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#0A1628] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1C3356]"
+                      >
+                        <Download className="h-3.5 w-3.5 text-[#E7C980]" aria-hidden="true" />
+                        Descarregar ficheiro ({openedDocument.att.sizeLabel})
+                      </a>
+                    </div>
+                  )
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                    <FileText className="h-10 w-10 text-slate-400" aria-hidden="true" />
+                    <p className="text-sm font-semibold text-[#0A1628]">
+                      {openedDocument.att.name} ({openedDocument.att.sizeLabel})
+                    </p>
+                    <p className="max-w-md text-xs text-slate-600">
+                      Este anexo foi enviado sem cópia de visualização directa (ficheiro superior a 175 KB ou registo anterior). Pode responder ao cliente no campo abaixo.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Previous replies / notes on this order if relevant */}
+              {selectedOrder.history.some((h) =>
+                h.note.includes(openedDocument.att.name)
+              ) && (
+                <div className="rounded-xl border border-[#C29A42]/40 bg-[#FBF7EE] p-3.5">
+                  <p className="text-xs font-semibold text-[#87631B]">
+                    Respostas anteriores sobre este documento
+                  </p>
+                  <ul className="mt-2 space-y-1.5 text-xs text-[#0A1628]">
+                    {selectedOrder.history
+                      .filter((h) => h.note.includes(openedDocument.att.name))
+                      .slice(-3)
+                      .map((h, i) => (
+                        <li key={`${h.dateIso}-${i}`} className="leading-relaxed">
+                          <span className="font-mono-num text-[10px] text-slate-500">
+                            {new Date(h.dateIso).toLocaleString(getIntlLocale(language))} —{' '}
+                          </span>
+                          {h.note}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Dedicated Reply Field */}
+              <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <label
+                  htmlFor="admin-document-reply"
+                  className="block text-xs font-semibold text-[#0A1628]"
+                >
+                  Responder ao cliente sobre este documento ({selectedOrder.fullName})
+                </label>
+                <textarea
+                  id="admin-document-reply"
+                  rows={3}
+                  maxLength={1000}
+                  value={docReplyText}
+                  onChange={(e) => setDocReplyText(e.target.value)}
+                  placeholder={`Escreva a análise ou resposta referente ao documento "${openedDocument.att.name}"...`}
+                  className="w-full resize-none rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0A1628] placeholder:text-slate-400 focus:border-[#0A1628] focus:outline-none"
+                />
+
+                {docReplyNotice && (
+                  <p
+                    className={`flex items-center gap-1.5 text-xs font-semibold ${
+                      docReplyNotice.ok ? 'text-emerald-700' : 'text-red-700'
+                    }`}
+                  >
+                    {docReplyNotice.ok ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    {docReplyNotice.text}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={savingDocReply}
+                    onClick={() => void handleSendDocumentReply()}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#0A1628] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1C3356] cursor-pointer disabled:opacity-60"
+                  >
+                    <Send className="h-3.5 w-3.5 text-[#E7C980]" aria-hidden="true" />
+                    {savingDocReply ? 'A guardar resposta...' : 'Guardar e Enviar Resposta'}
+                  </button>
+
+                  <a
+                    href={buildWhatsAppUrl(
+                      `Olá ${selectedOrder.fullName}! Sobre o documento "${openedDocument.att.name}" do pedido ${selectedOrder.orderCode} (${SITE_CONFIG.brandName}): ${docReplyText.trim() || editAdminNotes || 'Documento analisado pela equipa técnica.'}`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#C29A42] px-3.5 py-2 text-xs font-semibold text-[#060E1A] transition-colors hover:bg-[#D4B05C]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    WhatsApp Cliente
+                  </a>
+
+                  <a
+                    href={`mailto:${selectedOrder.email}?subject=${encodeURIComponent(
+                      `Resposta ao documento (${openedDocument.att.name}) — Pedido ${selectedOrder.orderCode}`
+                    )}&body=${encodeURIComponent(
+                      `Caro(a) ${selectedOrder.fullName},\n\nRelativamente ao documento "${openedDocument.att.name}" enviado no pedido ${selectedOrder.orderCode} (${selectedOrder.serviceName}):\n\n${docReplyText.trim() || editAdminNotes || 'O seu documento foi recebido e analisado pela equipa técnica.'}\n\nCom os melhores cumprimentos,\n${SITE_CONFIG.brandName}`
+                    )}`}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0A1628] transition-colors hover:bg-[#F6F8FB]"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#87631B]" aria-hidden="true" />
+                    E-mail Cliente
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

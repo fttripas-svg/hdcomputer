@@ -12,6 +12,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { autoTranslateInBackground } from './autoTranslateService';
 
 export type StoreDeliveryMethod =
   | 'Levantamento na Oficina'
@@ -217,6 +218,10 @@ export async function submitStoreOrder(input: CreateStoreOrderInput): Promise<st
     } catch {
       // ignore
     }
+  }
+  const cleanNotes = String(cleanOrder.notes ?? '').trim();
+  if (cleanNotes) {
+    autoTranslateInBackground({ notes: cleanNotes });
   }
 
   return orderCode;

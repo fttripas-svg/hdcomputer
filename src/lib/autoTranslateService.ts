@@ -43,11 +43,11 @@ function saveTable(table: LookupTable): void {
   memoryTable = table;
   if (typeof window === 'undefined') return;
   try {
-    // Keep cache compact (max ~400 unique user entries)
+    // Keep cache compact (max ~800 unique user entries)
     const keys = Object.keys(table);
     const trimmed: LookupTable =
-      keys.length > 400
-        ? Object.fromEntries(keys.slice(keys.length - 400).map((k) => [k, table[k]]))
+      keys.length > 800
+        ? Object.fromEntries(keys.slice(keys.length - 800).map((k) => [k, table[k]]))
         : table;
     memoryTable = trimmed;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
@@ -74,20 +74,24 @@ function normalizeMultiLang(
  * Registers pre-translated 5-language entries (e.g., from Firestore documents or freshly saved forms)
  * so switching language instantaneously displays them across the entire system.
  */
-export function registerMultiLangEntries(entries: Array<MultiLangText | undefined>): void {
+export function registerMultiLangEntries(
+  entries: Array<MultiLangText | undefined>,
+  extraSourceKeys?: string[]
+): void {
   const table = { ...loadTable() };
   let changed = false;
-  for (const entry of entries) {
-    if (!entry) continue;
-    for (const lang of ALL_LANGS) {
-      const key = entry[lang]?.trim();
+  entries.forEach((entry, idx) => {
+    if (!entry) return;
+    const rawKey = extraSourceKeys?.[idx]?.trim();
+    const keys = [...ALL_LANGS.map((l) => entry[l]?.trim()), rawKey];
+    for (const key of keys) {
       if (!key || key.length < 2) continue;
       if (!table[key]) {
         table[key] = entry;
         changed = true;
       }
     }
-  }
+  });
   if (changed) {
     saveTable(table);
   }
@@ -100,7 +104,7 @@ export function lookupUserTranslation(text: string, targetLang: AppLanguageCode)
   const trimmed = text.trim();
   if (!trimmed) return null;
   const table = loadTable();
-  const entry = table[trimmed];
+  const entry = table[trimmed] ?? table[trimmed.replace(/\s+/g, ' ')];
   if (!entry) return null;
   const translated = entry[targetLang];
   return translated && translated.trim() ? translated : null;
@@ -128,14 +132,20 @@ export async function autoTranslateFields<K extends string>(
   fields: Record<K, string>
 ): Promise<Record<K, MultiLangText>> {
   const entries = Object.entries(fields) as Array<[K, string]>;
+  const table = loadTable();
   const nonEmpty: Record<string, string> = {};
   const fallbackResult = {} as Record<K, MultiLangText>;
 
   for (const [key, value] of entries) {
     const clean = String(value ?? '').trim();
-    fallbackResult[key] = normalizeMultiLang(undefined, clean);
-    if (clean.length >= 2) {
-      nonEmpty[key] = clean.slice(0, 1200);
+    const existing = clean ? (table[clean] ?? table[clean.replace(/\s+/g, ' ')]) : undefined;
+    if (existing) {
+      fallbackResult[key] = existing;
+    } else {
+      fallbackResult[key] = normalizeMultiLang(undefined, clean);
+      if (clean.length >= 2) {
+        nonEmpty[key] = clean.slice(0, 1200);
+      }
     }
   }
 
@@ -160,19 +170,19 @@ export async function autoTranslateFields<K extends string>(
     }
 
     const toRegister: MultiLangText[] = [];
+    const extraKeys: string[] = [];
     for (const [key, value] of entries) {
+      if (!(key in nonEmpty)) continue;
       const clean = String(value ?? '').trim();
       const tr = data.translations[key];
       const normalized = normalizeMultiLang(tr, clean);
       fallbackResult[key] = normalized;
       if (clean.length >= 2) {
-        // Also index original user input directly so DOM replacement works seamlessly
-        const table = loadTable();
-        table[clean] = normalized;
         toRegister.push(normalized);
+        extraKeys.push(clean);
       }
     }
-    registerMultiLangEntries(toRegister);
+    registerMultiLangEntries(toRegister, extraKeys);
     return fallbackResult;
   } catch {
     return fallbackResult;
@@ -180,8 +190,8 @@ export async function autoTranslateFields<K extends string>(
 }
 
 /**
- * Convenience helper to auto-translate a single string in the background
- * (e.g., on form submission or note save) without blocking the UI.
+ * Convenience helper to auto-translate user-entered strings in the background
+ * (e.g., on form submission, tracking load, or note save) without blocking the UI.
  */
 export function autoTranslateInBackground(fields: Record<string, string>): void {
   void autoTranslateFields(fields);

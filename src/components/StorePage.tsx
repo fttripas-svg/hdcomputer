@@ -54,6 +54,7 @@ import type { PageId } from '../routes';
 import { PageHeader } from './PageHeader';
 import { SafeImage } from './SafeImage';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 import { LocalizedStoreFlyer } from './LocalizedFlyers';
 import { getLocalizedMultiLang } from '../lib/autoTranslateService';
 import { ScrollReveal } from './ScrollReveal';
@@ -996,7 +997,7 @@ export function StorePage({
                           <p className="font-semibold text-[#0A1628]">{h.action}</p>
                           <p className="text-slate-600">{h.note}</p>
                           <span className="text-[10px] text-slate-400">
-                            {new Date(h.dateIso).toLocaleString('pt-PT')} · {h.author}
+                            {new Date(h.dateIso).toLocaleString(getIntlLocale(language))} · {h.author}
                           </span>
                         </div>
                       </li>

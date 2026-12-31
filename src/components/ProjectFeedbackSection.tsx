@@ -20,6 +20,8 @@ import {
 } from '../lib/projectFeedbackService';
 import { getLocalizedMultiLang } from '../lib/autoTranslateService';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
+import type { AppLanguageCode } from '../lib/clientAccountService';
 
 interface ProjectFeedbackSectionProps {
   projectId: FeedbackProjectId;
@@ -34,9 +36,9 @@ const RATING_LABELS: Record<number, string> = {
   5: 'Excelente',
 };
 
-function formatDatePt(ms: number): string {
+function formatDate(ms: number, lang: AppLanguageCode): string {
   try {
-    return new Date(ms).toLocaleDateString('pt-MZ', {
+    return new Date(ms).toLocaleDateString(getIntlLocale(lang), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -390,8 +392,8 @@ export function ProjectFeedbackSection({
                         <span className="text-[11px] font-semibold text-[#87631B]">
                           · {item.category}
                         </span>
-                        <span className="text-[11px] text-slate-500">
-                          {formatDatePt(item.createdAtMs)}
+                        <span className="text-[11px] text-slate-500" data-no-translate="true">
+                          {formatDate(item.createdAtMs, language)}
                         </span>
                       </div>
                       <div className="mt-0.5 flex items-center gap-0.5">

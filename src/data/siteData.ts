@@ -16,7 +16,7 @@ export const IMAGES = {
   storeSmartphone: '/src/assets/images/store_smartphone_1798398961818.jpg',
   storePcParts: '/src/assets/images/store_pc_parts_1798398961775.jpg',
   storeDesktopPc: '/src/assets/images/store_desktop_pc_1798398962123.jpg',
-  logo: '/assets/aistudio/Log_tipo_HD_Computer_em_3D_Glossy_7ed96a05.png',
+  logo: '/assets/aistudio/Log_tipo_HD_Computer_transparent.png',
   storeBanner: '/assets/aistudio/image_f8e8ec92.png',
   itServicesBanner: '/assets/aistudio/image_ddd77050.png',
   workshopBanner: '/assets/aistudio/image_34fe6042.png',

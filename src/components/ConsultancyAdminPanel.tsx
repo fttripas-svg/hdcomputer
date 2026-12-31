@@ -41,6 +41,8 @@ import {
   signInWithFreshGooglePopup,
 } from '../lib/firebase';
 import { buildWhatsAppUrl, IMAGES, SITE_CONFIG } from '../data/siteData';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 
 const STATUS_DOT_COLOR: Record<ConsultingStatus, string> = {
   Recebido: 'bg-[#C29A42]',
@@ -51,6 +53,7 @@ const STATUS_DOT_COLOR: Record<ConsultingStatus, string> = {
 };
 
 export function ConsultancyAdminPanel() {
+  const { language } = useLanguage();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -678,7 +681,7 @@ export function ConsultancyAdminPanel() {
                       <span>Prioridade: {item.urgency}</span>
                       <span>
                         {item.createdAt
-                          ? item.createdAt.toLocaleDateString('pt-PT')
+                          ? item.createdAt.toLocaleDateString(getIntlLocale(language))
                           : 'Agora'}
                       </span>
                     </div>

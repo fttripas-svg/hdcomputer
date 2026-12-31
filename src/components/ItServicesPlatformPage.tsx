@@ -63,6 +63,8 @@ import type { PageId } from '../routes';
 import { SafeImage } from './SafeImage';
 import { ScrollReveal } from './ScrollReveal';
 import { ServiceOrderAdminPanel } from './ServiceOrderAdminPanel';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/locales';
 
 type PlatformTab = 'contratar' | 'acompanhar' | 'admin';
 
@@ -106,6 +108,7 @@ interface ItServicesPlatformPageProps {
 }
 
 export function ItServicesPlatformPage({ onNavigate }: ItServicesPlatformPageProps) {
+  const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState<PlatformTab>('contratar');
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -812,7 +815,7 @@ export function ItServicesPlatformPage({ onNavigate }: ItServicesPlatformPagePro
                                 {ev.action}
                               </span>
                               <span className="font-mono-num text-[11px] text-slate-500">
-                                {new Date(ev.dateIso).toLocaleString('pt-PT')}
+                                {new Date(ev.dateIso).toLocaleString(getIntlLocale(language))}
                               </span>
                             </div>
                             {ev.note && (
@@ -1199,7 +1202,7 @@ export function ItServicesPlatformPage({ onNavigate }: ItServicesPlatformPagePro
                         type="file"
                         multiple
                         disabled={attachments.length >= 3 || attachingFiles}
-                        accept="image/*,.pdf,.doc,.docx"
+                        accept="image/*,.pdf,.doc,.docx,.txt,.csv"
                         onChange={(e) => void handleAttachmentChange(e)}
                         className="sr-only"
                       />
@@ -1213,7 +1216,7 @@ export function ItServicesPlatformPage({ onNavigate }: ItServicesPlatformPagePro
                           key={`${att.name}-${idx}`}
                           className="relative flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#F6F8FB] p-2.5"
                         >
-                          {att.previewDataUrl ? (
+                          {att.previewDataUrl && att.mimeType.startsWith('image/') ? (
                             <img
                               src={att.previewDataUrl}
                               alt={att.name}
