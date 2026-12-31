@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #060e1a;
+  --color-navy-900: #0a1628;
+  --color-navy-800: #11223d;
+  --color-navy-700: #1c3356;
+  --color-navy-600: #294670;
+
+  --color-gold-300: #e7c980;
+  --color-gold-400: #d4b05c;
+  --color-gold-500: #c29a42;
+  --color-gold-600: #a67f2c;
+  --color-gold-700: #87631b;
+
+  --color-surface-light: #f6f8fb;
+  --color-border-light: #e2e8f0;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+@utility font-bahnschrift {
+  font-family: "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  font-stretch: condensed;
+}
+
+.font-bahnschrift {
+  font-family: "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  font-stretch: condensed;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes subtleFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-in {
+  animation: subtleFadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-in-delay-1 {
+  animation: subtleFadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+}
+
+.animate-hero-in-delay-2 {
+  animation: subtleFadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+@keyframes rgbFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.rgb-divider {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #ff0040 0%,
+    #ff7a00 16%,
+    #ffd500 32%,
+    #00e676 48%,
+    #00c8ff 64%,
+    #3d5afe 80%,
+    #c51162 92%,
+    #ff0040 100%
+  );
+  background-size: 200% 100%;
+  animation: rgbFlow 6s linear infinite;
+  box-shadow: 0 0 6px rgba(0, 200, 255, 0.35), 0 0 10px rgba(255, 0, 128, 0.2);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Outer 5px page padding + curved RGB frame around the entire system */
+.app-rgb-shell {
+  padding: 5px;
+  min-height: 100vh;
+  background-color: #030d1f;
+}
+
+.app-rgb-frame {
+  border-radius: 16px;
+  padding: 2px;
+  min-height: calc(100vh - 10px);
+  background: linear-gradient(
+    90deg,
+    #ff0040 0%,
+    #ff7a00 16%,
+    #ffd500 32%,
+    #00e676 48%,
+    #00c8ff 64%,
+    #3d5afe 80%,
+    #c51162 92%,
+    #ff0040 100%
+  );
+  background-size: 200% 100%;
+  animation: rgbFlow 6s linear infinite;
+  box-shadow: 0 0 12px rgba(0, 200, 255, 0.28), 0 0 18px rgba(255, 0, 128, 0.16);
+}
+
+.app-rgb-inner {
+  border-radius: 14px;
+  overflow: clip;
+  background-color: #030d1f;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: calc(100vh - 14px);
+}
+
+/* Curved border framing each major block separated from the next */
+.app-rgb-inner > header {
+  border-radius: 12px;
+  overflow: visible;
+  background-color: transparent;
+}
+
+.app-rgb-inner > main > section,
+.app-rgb-inner > main > div > section,
+.app-rgb-inner > footer {
+  border-radius: 12px;
+  overflow: clip;
+}
+
+.app-rgb-block {
+  border-radius: 12px;
+  overflow: clip;
+}
+
+/* Visual cue that content images open in fullscreen lightbox on click */
+#root img:not([data-no-lightbox="true"]):not([src*="Log_tipo_HD_Computer"]) {
+  cursor: zoom-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-hero-in,
+  .animate-hero-in-delay-1,
+  .animate-hero-in-delay-2,
+  .rgb-divider,
+  .app-rgb-frame {
+    animation: none !important;
+  }
+
+  .animate-hero-in,
+  .animate-hero-in-delay-1,
+  .animate-hero-in-delay-2 {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .reveal-ready {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+

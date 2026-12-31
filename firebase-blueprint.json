@@ -1,0 +1,1387 @@
+{
+  "entities": {
+    "ConsultancyRequest": {
+      "title": "ConsultancyRequest",
+      "description": "Pedido completo de consultoria informática submetido por um cliente à HD Computer, contendo dados de contacto e seguimento administrativo.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Código único do pedido gerado no momento da submissão (ex.: HDC-2026-4A9C)."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome completo do cliente."
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Empresa ou organização do cliente."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Endereço de e-mail de contacto do cliente."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 40,
+          "description": "Número de telefone ou WhatsApp do cliente."
+        },
+        "consultingType": {
+          "type": "string",
+          "enum": [
+            "Consultoria estratégica de TI",
+            "Consultoria em redes e infraestruturas",
+            "Segurança informática e cibersegurança",
+            "Cloud Computing",
+            "Instalação e configuração de servidores",
+            "Desenvolvimento de sistemas e aplicações",
+            "Consultoria em hardware e software",
+            "Auditoria informática",
+            "Transformação digital",
+            "Assistência e suporte técnico"
+          ],
+          "description": "Área de consultoria seleccionada entre os 10 serviços da HD Computer."
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Normal", "Alta", "Urgente"],
+          "description": "Nível de prioridade pretendido para o atendimento."
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Data preferencial indicada pelo cliente (YYYY-MM-DD ou vazio)."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Descrição detalhada e informações adicionais sobre a necessidade."
+        },
+        "acceptedContact": {
+          "type": "boolean",
+          "description": "Consentimento explícito do cliente para ser contactado pela equipa HD Computer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Recebido", "Em análise", "Em curso", "Concluído", "Arquivado"],
+          "description": "Estado actual do pedido de consultoria."
+        },
+        "adminResponse": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Parecer técnico ou resposta registada pela equipa administrativa."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID do utilizador autenticado se o pedido foi enviado com sessão iniciada, ou string vazia."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora do servidor aquando da criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora da última actualização no servidor."
+        }
+      },
+      "required": [
+        "ticketCode",
+        "clientName",
+        "company",
+        "email",
+        "phone",
+        "consultingType",
+        "urgency",
+        "preferredDate",
+        "notes",
+        "acceptedContact",
+        "status",
+        "adminResponse",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConsultancyStatus": {
+      "title": "ConsultancyStatus",
+      "description": "Espelho público sem dados pessoais (zero PII) para acompanhamento de pedido através do código único.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Código único do pedido."
+        },
+        "consultingType": {
+          "type": "string",
+          "enum": [
+            "Consultoria estratégica de TI",
+            "Consultoria em redes e infraestruturas",
+            "Segurança informática e cibersegurança",
+            "Cloud Computing",
+            "Instalação e configuração de servidores",
+            "Desenvolvimento de sistemas e aplicações",
+            "Consultoria em hardware e software",
+            "Auditoria informática",
+            "Transformação digital",
+            "Assistência e suporte técnico"
+          ]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Normal", "Alta", "Urgente"]
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Recebido", "Em análise", "Em curso", "Concluído", "Arquivado"]
+        },
+        "adminResponse": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketCode",
+        "consultingType",
+        "urgency",
+        "preferredDate",
+        "status",
+        "adminResponse",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceOrder": {
+      "title": "ServiceOrder",
+      "description": "Solicitação completa de contratação de serviços informáticos (Empresas ou Indivíduos), com anexos, técnico atribuído, orçamento, pagamento e histórico.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["Empresa", "Individual"]
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "equipmentModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "problemDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Até 3 anexos (nome, tamanho, tipo MIME e miniatura comprimida opcional)."
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Recebido",
+            "Em análise",
+            "Orçamento enviado",
+            "Aprovado",
+            "Em execução",
+            "Concluído",
+            "Cancelado"
+          ]
+        },
+        "assignedTechnician": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "quoteAmount": {
+          "type": "number"
+        },
+        "quoteCurrency": {
+          "type": "string",
+          "enum": ["MT", "USD"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Parcial", "Pago"]
+        },
+        "amountPaid": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "Por definir",
+            "Numerário",
+            "M-Pesa / e-Mola",
+            "Transferência Bancária",
+            "POS / Cartão"
+          ]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "history": {
+          "type": "array",
+          "description": "Registo cronológico de atendimento (máximo 20 entradas)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "fullName",
+        "phone",
+        "email",
+        "clientType",
+        "serviceName",
+        "equipmentModel",
+        "problemDescription",
+        "location",
+        "attachments",
+        "preferredDate",
+        "status",
+        "assignedTechnician",
+        "quoteAmount",
+        "quoteCurrency",
+        "paymentStatus",
+        "amountPaid",
+        "paymentMethod",
+        "adminNotes",
+        "history",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceOrderStatus": {
+      "title": "ServiceOrderStatus",
+      "description": "Espelho público sem dados pessoais (zero PII) para acompanhamento de contratação, orçamento, pagamento e histórico por código.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["Empresa", "Individual"]
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Recebido",
+            "Em análise",
+            "Orçamento enviado",
+            "Aprovado",
+            "Em execução",
+            "Concluído",
+            "Cancelado"
+          ]
+        },
+        "assignedTechnician": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "quoteAmount": {
+          "type": "number"
+        },
+        "quoteCurrency": {
+          "type": "string",
+          "enum": ["MT", "USD"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Parcial", "Pago"]
+        },
+        "amountPaid": {
+          "type": "number"
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "history": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "clientType",
+        "serviceName",
+        "preferredDate",
+        "status",
+        "assignedTechnician",
+        "quoteAmount",
+        "quoteCurrency",
+        "paymentStatus",
+        "amountPaid",
+        "adminNotes",
+        "history",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Documento de registo administrativo autorizado a gerir pedidos.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "WorkshopOrder": {
+      "title": "WorkshopOrder",
+      "description": "Ordem de serviço da oficina de reparação (recepção, equipamento, diagnóstico, aprovação, peças, controlo de qualidade, facturação e pagamento).",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "equipmentType": {
+          "type": "string",
+          "enum": [
+            "Computador Desktop",
+            "Computador Portátil",
+            "Monitor",
+            "Impressora",
+            "Telemóvel / Tablet",
+            "Outro"
+          ]
+        },
+        "repairService": {
+          "type": "string",
+          "enum": [
+            "Reparação de Computadores (Desktop e Portátil)",
+            "Reparação de Monitores",
+            "Reparação de Impressoras",
+            "Reparação de Telemóveis e Tablets",
+            "Actualização de Hardware e Software",
+            "Remoção de Vírus e Malware",
+            "Recuperação de Dados",
+            "Manutenção Preventiva",
+            "Diagnóstico Geral"
+          ]
+        },
+        "equipmentBrandModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "problemDescription": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "diagnosisNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "repairWorkLog": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "qaPassed": {
+          "type": "boolean"
+        },
+        "qaNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "partsUsed": {
+          "type": "array",
+          "description": "Lista de peças aplicadas na reparação (máximo 15 itens)."
+        },
+        "laborAmount": {
+          "type": "number"
+        },
+        "quoteAmount": {
+          "type": "number"
+        },
+        "clientDecision": {
+          "type": "string",
+          "enum": ["Pendente", "Aprovado", "Rejeitado"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Parcial", "Pago"]
+        },
+        "amountPaid": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "Por definir",
+            "Numerário",
+            "M-Pesa / e-Mola",
+            "Transferência Bancária",
+            "POS / Cartão"
+          ]
+        },
+        "assignedTechnician": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Recebido",
+            "Diagnóstico",
+            "Aguarda aprovação",
+            "Aprovado",
+            "Orçamento rejeitado",
+            "Em reparação",
+            "Aguardando peças",
+            "Teste e controlo de qualidade",
+            "Pronto para entrega",
+            "Concluído",
+            "Cancelado"
+          ]
+        },
+        "history": {
+          "type": "array",
+          "description": "Registo cronológico da oficina (máximo 25 entradas)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "clientName",
+        "phone",
+        "email",
+        "equipmentType",
+        "repairService",
+        "equipmentBrandModel",
+        "serialNumber",
+        "problemDescription",
+        "diagnosisNotes",
+        "repairWorkLog",
+        "qaPassed",
+        "qaNotes",
+        "partsUsed",
+        "laborAmount",
+        "quoteAmount",
+        "clientDecision",
+        "paymentStatus",
+        "amountPaid",
+        "paymentMethod",
+        "assignedTechnician",
+        "status",
+        "history",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkshopOrderStatus": {
+      "title": "WorkshopOrderStatus",
+      "description": "Espelho público sem dados pessoais (zero PII) para o cliente consultar o estado da reparação por código OS e aprovar/rejeitar o orçamento.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "equipmentType": {
+          "type": "string",
+          "enum": [
+            "Computador Desktop",
+            "Computador Portátil",
+            "Monitor",
+            "Impressora",
+            "Telemóvel / Tablet",
+            "Outro"
+          ]
+        },
+        "repairService": {
+          "type": "string",
+          "enum": [
+            "Reparação de Computadores (Desktop e Portátil)",
+            "Reparação de Monitores",
+            "Reparação de Impressoras",
+            "Reparação de Telemóveis e Tablets",
+            "Actualização de Hardware e Software",
+            "Remoção de Vírus e Malware",
+            "Recuperação de Dados",
+            "Manutenção Preventiva",
+            "Diagnóstico Geral"
+          ]
+        },
+        "equipmentBrandModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "diagnosisNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "partsUsed": {
+          "type": "array"
+        },
+        "laborAmount": {
+          "type": "number"
+        },
+        "quoteAmount": {
+          "type": "number"
+        },
+        "clientDecision": {
+          "type": "string",
+          "enum": ["Pendente", "Aprovado", "Rejeitado"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Parcial", "Pago"]
+        },
+        "amountPaid": {
+          "type": "number"
+        },
+        "assignedTechnician": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Recebido",
+            "Diagnóstico",
+            "Aguarda aprovação",
+            "Aprovado",
+            "Orçamento rejeitado",
+            "Em reparação",
+            "Aguardando peças",
+            "Teste e controlo de qualidade",
+            "Pronto para entrega",
+            "Concluído",
+            "Cancelado"
+          ]
+        },
+        "qaPassed": {
+          "type": "boolean"
+        },
+        "history": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "equipmentType",
+        "repairService",
+        "equipmentBrandModel",
+        "diagnosisNotes",
+        "partsUsed",
+        "laborAmount",
+        "quoteAmount",
+        "clientDecision",
+        "paymentStatus",
+        "amountPaid",
+        "assignedTechnician",
+        "status",
+        "qaPassed",
+        "history",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkshopPart": {
+      "title": "WorkshopPart",
+      "description": "Peça ou componente de stock da oficina com preço unitário e quantidade disponível.",
+      "type": "object",
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "minStock": {
+          "type": "number"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["partId", "sku", "name", "category", "quantity", "minStock", "unitPrice", "updatedAt"]
+    },
+    "WorkshopTechnician": {
+      "title": "WorkshopTechnician",
+      "description": "Técnico da oficina autorizado para atribuição de ordens de serviço e operação do painel técnico.",
+      "type": "object",
+      "properties": {
+        "techId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["techId", "name", "email", "phone", "specialty", "active", "createdAt", "updatedAt"]
+    },
+    "PcBuildOrder": {
+      "title": "PcBuildOrder",
+      "description": "Pedido de montagem de computador personalizado submetido via configurador no navegador.",
+      "type": "object",
+      "properties": {
+        "buildCode": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "categoryProfileId": { "type": "string", "maxLength": 50 },
+        "cpuName": { "type": "string", "maxLength": 150 },
+        "gpuName": { "type": "string", "maxLength": 150 },
+        "ramName": { "type": "string", "maxLength": 150 },
+        "ssdName": { "type": "string", "maxLength": 150 },
+        "caseName": { "type": "string", "maxLength": 150 },
+        "psuName": { "type": "string", "maxLength": 150 },
+        "cpuPrice": { "type": "number" },
+        "gpuPrice": { "type": "number" },
+        "ramPrice": { "type": "number" },
+        "ssdPrice": { "type": "number" },
+        "casePrice": { "type": "number" },
+        "psuPrice": { "type": "number" },
+        "assemblyFee": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "maxLength": 50 },
+        "assignedTechnician": { "type": "string", "maxLength": 120 },
+        "history": { "type": "array" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buildCode", "clientName", "phone", "email", "categoryProfileId",
+        "cpuName", "gpuName", "ramName", "ssdName", "caseName", "psuName",
+        "totalPrice", "status", "history", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "PcBuildOrderStatus": {
+      "title": "PcBuildOrderStatus",
+      "description": "Espelho público sem PII para acompanhar estado da montagem de PC por código.",
+      "type": "object",
+      "properties": {
+        "buildCode": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "categoryProfileId": { "type": "string", "maxLength": 50 },
+        "cpuName": { "type": "string", "maxLength": 150 },
+        "gpuName": { "type": "string", "maxLength": 150 },
+        "ramName": { "type": "string", "maxLength": 150 },
+        "ssdName": { "type": "string", "maxLength": 150 },
+        "caseName": { "type": "string", "maxLength": 150 },
+        "psuName": { "type": "string", "maxLength": 150 },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "maxLength": 50 },
+        "assignedTechnician": { "type": "string", "maxLength": 120 },
+        "history": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buildCode", "categoryProfileId", "cpuName", "gpuName", "ramName",
+        "ssdName", "caseName", "psuName", "totalPrice", "status", "history",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Pedido de encomenda online de produtos e equipamentos da Loja HD Computer com dados de entrega e pagamento.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 40 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "deliveryAddress": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": [
+            "Levantamento na Oficina",
+            "Entrega Expresso Maputo/Matola",
+            "Envio Nacional Transportadora"
+          ]
+        },
+        "deliveryCost": { "type": "number" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "M-Pesa",
+            "E-Mola",
+            "Transferência Bancária",
+            "Pagamento no Levantamento / POS"
+          ]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Confirmado", "Reembolsado"]
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": [
+            "Pendente",
+            "Confirmado",
+            "Em preparação",
+            "Em rota de entrega",
+            "Pronto para levantamento",
+            "Concluído",
+            "Cancelado"
+          ]
+        },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "history": { "type": "array" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode", "clientName", "phone", "email", "deliveryAddress",
+        "deliveryMethod", "deliveryCost", "paymentMethod", "paymentStatus",
+        "orderStatus", "items", "subtotal", "totalAmount", "notes",
+        "adminNotes", "history", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "StoreOrderStatus": {
+      "title": "StoreOrderStatus",
+      "description": "Espelho público sem PII para cliente consultar estado da encomenda da loja por código único.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "deliveryMethod": { "type": "string", "maxLength": 80 },
+        "paymentMethod": { "type": "string", "maxLength": 80 },
+        "paymentStatus": { "type": "string", "maxLength": 40 },
+        "orderStatus": { "type": "string", "maxLength": 50 },
+        "itemsSummary": { "type": "string", "maxLength": 300 },
+        "itemCount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "history": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode", "deliveryMethod", "paymentMethod", "paymentStatus",
+        "orderStatus", "itemsSummary", "itemCount", "totalAmount",
+        "history", "createdAt", "updatedAt"
+      ]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Ficha privada de colaborador da HD Computer gerida pelo Director.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": {
+          "type": "string",
+          "enum": [
+            "Consultoria TI",
+            "Serviços Informáticos",
+            "Projetos Web",
+            "Oficina",
+            "Montagem de PCs",
+            "Importação e Exportação",
+            "Loja",
+            "Marketing",
+            "Administração",
+            "Financeiro"
+          ]
+        },
+        "shiftSchedule": { "type": "string", "maxLength": 120 },
+        "baseSalary": { "type": "number" },
+        "benefits": { "type": "string", "maxLength": 300 },
+        "contractType": { "type": "string", "enum": ["Efectivo", "A prazo", "Prestação de serviços", "Estágio"] },
+        "contractEndDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Activo", "Inactivo"] },
+        "responsibilities": { "type": "string", "maxLength": 1000 },
+        "canViewPayroll": { "type": "boolean" },
+        "canApproveQuotes": { "type": "boolean" },
+        "canManageFinance": { "type": "boolean" },
+        "performanceScore": { "type": "number" },
+        "performanceNotes": { "type": "string", "maxLength": 1000 },
+        "promotionHistory": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "employeeId", "authUid", "fullName", "email", "phone", "roleTitle",
+        "department", "shiftSchedule", "baseSalary", "benefits", "contractType",
+        "contractEndDate", "status", "responsibilities", "canViewPayroll",
+        "canApproveQuotes", "canManageFinance", "performanceScore",
+        "performanceNotes", "promotionHistory", "createdAt", "updatedAt"
+      ]
+    },
+    "EmployeeDirectory": {
+      "title": "EmployeeDirectory",
+      "description": "Directório interno sem dados sensíveis para comunicação entre colaboradores.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Activo", "Inactivo"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "authUid", "fullName", "roleTitle", "department", "status", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Registo diário de entradas, saídas e horas de assiduidade.",
+      "type": "object",
+      "properties": {
+        "recordId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 60 },
+        "dateKey": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "checkInTime": { "type": "string", "maxLength": 40 },
+        "checkOutTime": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Presente", "Concluído", "Atraso", "Falta Justificada"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recordId", "employeeUid", "employeeName", "department", "dateKey", "checkInTime", "checkOutTime", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Pedidos de férias, dispensas e justificações de faltas.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["Férias", "Dispensa", "Justificação de Falta"] },
+        "startDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "endDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Pendente", "Aprovado", "Rejeitado"] },
+        "directorNotes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "employeeUid", "employeeName", "department", "kind", "startDate", "endDate", "reason", "status", "directorNotes", "createdAt", "updatedAt"]
+    },
+    "EmployeeTask": {
+      "title": "EmployeeTask",
+      "description": "Tarefa operacional atribuída a um colaborador.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "department": { "type": "string", "maxLength": 60 },
+        "assigneeUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assigneeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "priority": { "type": "string", "enum": ["Baixa", "Normal", "Alta", "Urgente"] },
+        "status": { "type": "string", "enum": ["Pendente", "Em curso", "Submetida", "Concluída", "Com dificuldade"] },
+        "progress": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "attachmentNote": { "type": "string", "maxLength": 500 },
+        "difficultyNote": { "type": "string", "maxLength": 800 },
+        "supervisorReview": { "type": "string", "maxLength": 800 },
+        "rating": { "type": "number" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "taskId", "title", "description", "department", "assigneeUid", "assigneeName",
+        "priority", "status", "progress", "dueDate", "attachmentNote", "difficultyNote",
+        "supervisorReview", "rating", "createdByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "InternalClient": {
+      "title": "InternalClient",
+      "description": "Clientes acompanhados internamente pela equipa.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "department": { "type": "string", "maxLength": 60 },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Activo", "Prospecção", "Atendimento", "Reclamação"] },
+        "lastNote": { "type": "string", "maxLength": 1000 },
+        "complaintSummary": { "type": "string", "maxLength": 800 },
+        "quoteAmount": { "type": "number" },
+        "quoteStatus": { "type": "string", "enum": ["Nenhum", "Rascunho", "Enviado", "Aprovado"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "clientId", "name", "company", "email", "phone", "department", "assignedToUid",
+        "status", "lastNote", "complaintSummary", "quoteAmount", "quoteStatus",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "InternalMessage": {
+      "title": "InternalMessage",
+      "description": "Mensagens internas, comunicados da Direcção, solicitações e reuniões.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["mensagem", "comunicado", "solicitacao", "reuniao"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "senderUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "recipientUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "department": { "type": "string", "maxLength": 60 },
+        "meetingDate": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["Normal", "Alta", "Urgente"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "kind", "title", "body", "senderUid", "senderName", "recipientUid", "department", "meetingDate", "priority", "createdAt"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Lançamentos financeiros geridos pela Direcção.",
+      "type": "object",
+      "properties": {
+        "entryId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["receita", "despesa", "a_receber", "a_pagar", "salario"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "amount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Pendente", "Pago", "Vencido"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "sensitiveApproved": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entryId", "kind", "category", "department", "description", "amount", "paymentStatus", "dueDate", "sensitiveApproved", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "CompanyProject": {
+      "title": "CompanyProject",
+      "description": "Projectos empresariais acompanhados pela Direcção.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 60 },
+        "managerName": { "type": "string", "maxLength": 120 },
+        "managerUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Planeamento", "Em desenvolvimento", "Em revisão", "Concluído", "Suspenso"] },
+        "budget": { "type": "number" },
+        "costSpent": { "type": "number" },
+        "progress": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 20 },
+        "technicalReport": { "type": "string", "maxLength": 1500 },
+        "deliveryApproved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "projectId", "title", "department", "managerName", "managerUid", "status",
+        "budget", "costSpent", "progress", "deadline", "technicalReport",
+        "deliveryApproved", "createdAt", "updatedAt"
+      ]
+    },
+    "CompanyInventoryItem": {
+      "title": "CompanyInventoryItem",
+      "description": "Catálogo comercial, stock, fornecedores e campanhas.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "supplier": { "type": "string", "maxLength": 120 },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "discountPct": { "type": "number" },
+        "quantity": { "type": "number" },
+        "minStock": { "type": "number" },
+        "soldCount": { "type": "number" },
+        "campaignTag": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "sku", "name", "category", "supplier", "costPrice", "salePrice", "discountPct", "quantity", "minStock", "soldCount", "campaignTag", "updatedAt"]
+    },
+    "CompanySetting": {
+      "title": "CompanySetting",
+      "description": "Configurações institucionais da HD Computer.",
+      "type": "object",
+      "properties": {
+        "settingId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 200 },
+        "schedule": { "type": "string", "maxLength": 120 },
+        "institutionalNotice": { "type": "string", "maxLength": 600 },
+        "partnersSummary": { "type": "string", "maxLength": 800 },
+        "accessPolicyNote": { "type": "string", "maxLength": 600 },
+        "lastBackupIso": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "settingId", "companyName", "tagline", "email", "phone", "address",
+        "schedule", "institutionalNotice", "partnersSummary", "accessPolicyNote",
+        "lastBackupIso", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Histórico imutável de auditoria e acessos.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "module": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "actorUid", "actorEmail", "action", "module", "details", "createdAt"]
+    },
+    "ProjectFeedback": {
+      "title": "ProjectFeedback",
+      "description": "Feedback público sem PII enviado por visitantes em modo de pré-visualização de projectos web.",
+      "type": "object",
+      "properties": {
+        "feedbackId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "enum": ["loja-online", "sistema-escolar", "sigep", "mocambola"] },
+        "visitorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "category": { "type": "string", "enum": ["Elogio", "Sugestão", "Design", "Erro / Bug", "Dúvida"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["feedbackId", "projectId", "visitorName", "rating", "category", "message", "ownerUid", "createdAt"]
+    },
+    "ClientAccount": {
+      "title": "ClientAccount",
+      "description": "Conta privada de cliente registado na plataforma HD Computer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "company": { "type": "string", "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 100 },
+        "accountType": { "type": "string", "enum": ["Particular", "Empresa", "Instituição"] },
+        "preferredLanguage": { "type": "string", "enum": ["pt", "en", "fr", "sw", "ar"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "phone", "company", "city", "accountType", "preferredLanguage", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/consultancyRequests/{ticketId}": {
+      "schema": { "$ref": "#/entities/ConsultancyRequest" },
+      "description": "Colecção privada com dados completos do cliente e pedido de consultoria. Leitura e gestão restritas à equipa administrativa."
+    },
+    "/consultancyStatus/{ticketId}": {
+      "schema": { "$ref": "#/entities/ConsultancyStatus" },
+      "description": "Registo público sem PII para consulta individual do estado do pedido por código único (list bloqueado)."
+    },
+    "/serviceOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ServiceOrder" },
+      "description": "Colecção privada com dados completos do cliente, anexos, orçamento, técnico, pagamento e histórico de contratação de serviços."
+    },
+    "/serviceOrderStatus/{orderId}": {
+      "schema": { "$ref": "#/entities/ServiceOrderStatus" },
+      "description": "Espelho público sem PII para consulta individual do andamento do serviço por código único (list bloqueado)."
+    },
+    "/workshopOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/WorkshopOrder" },
+      "description": "Ordens de serviço da oficina com dados completos de clientes, equipamentos, diagnóstico, peças e pagamentos."
+    },
+    "/workshopOrderStatus/{orderId}": {
+      "schema": { "$ref": "#/entities/WorkshopOrderStatus" },
+      "description": "Espelho público sem PII para acompanhamento por código OS e decisão do cliente sobre o orçamento (list bloqueado)."
+    },
+    "/workshopParts/{partId}": {
+      "schema": { "$ref": "#/entities/WorkshopPart" },
+      "description": "Inventário de peças e stock da oficina gerido por administradores e técnicos autorizados."
+    },
+    "/workshopTechnicians/{techId}": {
+      "schema": { "$ref": "#/entities/WorkshopTechnician" },
+      "description": "Equipa de técnicos da oficina. Gestão restrita a administradores; técnicos activos têm acesso operacional ao painel da oficina."
+    },
+    "/pcBuildOrders/{buildId}": {
+      "schema": { "$ref": "#/entities/PcBuildOrder" },
+      "description": "Pedidos de montagem de computadores personalizados via configurador web."
+    },
+    "/pcBuildOrderStatus/{buildId}": {
+      "schema": { "$ref": "#/entities/PcBuildOrderStatus" },
+      "description": "Espelho público sem PII para consulta de pedidos de montagem de PC."
+    },
+    "/storeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Colecção privada com encomendas da loja online contendo dados de contacto, morada, pagamento e produtos comprados."
+    },
+    "/storeOrderStatus/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrderStatus" },
+      "description": "Espelho público sem PII para consulta do andamento da encomenda da loja online por código único."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Perfis autorizados da equipa administrativa HD Computer."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Fichas privadas de funcionários geridas pelo Director."
+    },
+    "/employeeDirectory/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeDirectory" },
+      "description": "Directório interno sem dados sensíveis para comunicação interna."
+    },
+    "/attendanceRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Registos de entrada e saída de assiduidade."
+    },
+    "/leaveRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Pedidos de férias, dispensas e justificações de faltas."
+    },
+    "/employeeTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/EmployeeTask" },
+      "description": "Tarefas operacionais atribuídas aos funcionários."
+    },
+    "/internalClients/{clientId}": {
+      "schema": { "$ref": "#/entities/InternalClient" },
+      "description": "Clientes acompanhados pela equipa interna."
+    },
+    "/internalMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/InternalMessage" },
+      "description": "Mensagens internas, comunicados da Direcção, solicitações e reuniões."
+    },
+    "/financeEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceEntry" },
+      "description": "Lançamentos financeiros geridos pela Direcção."
+    },
+    "/companyProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/CompanyProject" },
+      "description": "Projectos empresariais acompanhados pela Direcção."
+    },
+    "/companyInventory/{itemId}": {
+      "schema": { "$ref": "#/entities/CompanyInventoryItem" },
+      "description": "Catálogo comercial, stock, fornecedores e campanhas."
+    },
+    "/companySettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySetting" },
+      "description": "Configurações institucionais da HD Computer."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Histórico imutável de auditoria e acessos."
+    },
+    "/projectFeedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/ProjectFeedback" },
+      "description": "Feedback público sem PII submetido por visitantes sobre projectos em desenvolvimento."
+    },
+    "/clientAccounts/{uid}": {
+      "schema": { "$ref": "#/entities/ClientAccount" },
+      "description": "Contas privadas de clientes registados no site HD Computer (acesso exclusivo do titular ou administrador)."
+    }
+  }
+}

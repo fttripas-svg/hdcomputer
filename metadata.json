@@ -1,0 +1,6 @@
+{
+  "name": "HDComputer",
+  "description": "Portal profissional de apresentação de serviços digitais, sistemas institucionais como o SIGEP, plataformas desportivas como o MOÇAMBOLA e captação de clientes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

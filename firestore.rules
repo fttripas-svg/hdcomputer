@@ -1,0 +1,1719 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Rede de segurança global por omissão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Auxiliares base
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidTicketId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 32 && id.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function isValidGenericId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'fttripas@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isWorkshopStaff() {
+      return isAdmin() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/workshopTechnicians/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/workshopTechnicians/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    // --- Consultoria TI ---
+    function isValidConsultingType(val) {
+      return val is string && val in [
+        'Consultoria estratégica de TI',
+        'Consultoria em redes e infraestruturas',
+        'Segurança informática e cibersegurança',
+        'Cloud Computing',
+        'Instalação e configuração de servidores',
+        'Desenvolvimento de sistemas e aplicações',
+        'Consultoria em hardware e software',
+        'Auditoria informática',
+        'Transformação digital',
+        'Assistência e suporte técnico'
+      ];
+    }
+
+    function isValidUrgency(val) {
+      return val is string && val in ['Normal', 'Alta', 'Urgente'];
+    }
+
+    function isValidStatus(val) {
+      return val is string && val in ['Recebido', 'Em análise', 'Em curso', 'Concluído', 'Arquivado'];
+    }
+
+    function isValidConsultancyRequest(data, ticketId) {
+      return data.keys().hasAll([
+          'ticketCode', 'clientName', 'company', 'email', 'phone',
+          'consultingType', 'urgency', 'preferredDate', 'notes',
+          'acceptedContact', 'status', 'adminResponse', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ticketCode', 'clientName', 'company', 'email', 'phone',
+          'consultingType', 'urgency', 'preferredDate', 'notes',
+          'acceptedContact', 'status', 'adminResponse', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ticketCode == ticketId &&
+        isValidTicketId(data.ticketCode) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.company is string && data.company.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        isValidConsultingType(data.consultingType) &&
+        isValidUrgency(data.urgency) &&
+        data.preferredDate is string && data.preferredDate.size() <= 20 &&
+        data.notes is string && data.notes.size() >= 10 && data.notes.size() <= 2000 &&
+        data.acceptedContact is bool && data.acceptedContact == true &&
+        isValidStatus(data.status) &&
+        data.adminResponse is string && data.adminResponse.size() <= 2000 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultancyStatus(data, ticketId) {
+      return data.keys().hasAll([
+          'ticketCode', 'consultingType', 'urgency', 'preferredDate',
+          'status', 'adminResponse', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ticketCode', 'consultingType', 'urgency', 'preferredDate',
+          'status', 'adminResponse', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ticketCode == ticketId &&
+        isValidTicketId(data.ticketCode) &&
+        isValidConsultingType(data.consultingType) &&
+        isValidUrgency(data.urgency) &&
+        data.preferredDate is string && data.preferredDate.size() <= 20 &&
+        isValidStatus(data.status) &&
+        data.adminResponse is string && data.adminResponse.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Prestação de Serviços Informáticos (Contratação) ---
+    function isValidClientType(val) {
+      return val is string && val in ['Empresa', 'Individual'];
+    }
+
+    function isValidServiceName(val) {
+      return val is string && val in [
+        'Consultoria de TI',
+        'Redes e Infraestruturas',
+        'Segurança Informática',
+        'Cloud Computing',
+        'Servidores e Sistemas',
+        'Desenvolvimento de Sistemas',
+        'Suporte Técnico Empresarial',
+        'Auditoria Informática',
+        'Backup e Recuperação',
+        'Manutenção Informática',
+        'Assistência Técnica',
+        'Instalação de Software',
+        'Redes Domésticas',
+        'Suporte em Dispositivos',
+        'Actualização de Sistemas',
+        'Soluções de Impressão',
+        'Venda de Equipamentos',
+        'Remoção de Vírus',
+        'Formatação de Computadores'
+      ];
+    }
+
+    function isValidOrderStatus(val) {
+      return val is string && val in [
+        'Recebido',
+        'Em análise',
+        'Orçamento enviado',
+        'Aprovado',
+        'Em execução',
+        'Concluído',
+        'Cancelado'
+      ];
+    }
+
+    function isValidPaymentStatus(val) {
+      return val is string && val in ['Pendente', 'Parcial', 'Pago'];
+    }
+
+    function isValidPaymentMethod(val) {
+      return val is string && val in [
+        'Por definir',
+        'Numerário',
+        'M-Pesa / e-Mola',
+        'Transferência Bancária',
+        'POS / Cartão'
+      ];
+    }
+
+    function isValidAttachmentItem(item) {
+      return item is map &&
+        item.keys().hasAll(['name', 'sizeLabel', 'mimeType', 'previewDataUrl']) &&
+        item.keys().hasOnly(['name', 'sizeLabel', 'mimeType', 'previewDataUrl']) &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 140 &&
+        item.sizeLabel is string && item.sizeLabel.size() >= 1 && item.sizeLabel.size() <= 32 &&
+        item.mimeType is string && item.mimeType.size() <= 100 &&
+        item.previewDataUrl is string && item.previewDataUrl.size() <= 90000;
+    }
+
+    function isValidAttachmentList(arr) {
+      return arr is list && arr.size() <= 3 &&
+        (arr.size() == 0 || isValidAttachmentItem(arr[0]));
+    }
+
+    function isValidHistoryItem(item) {
+      return item is map &&
+        item.keys().hasAll(['action', 'author', 'note', 'dateIso']) &&
+        item.keys().hasOnly(['action', 'author', 'note', 'dateIso']) &&
+        item.action is string && item.action.size() >= 2 && item.action.size() <= 100 &&
+        item.author is string && item.author.size() >= 2 && item.author.size() <= 120 &&
+        item.note is string && item.note.size() <= 400 &&
+        item.dateIso is string && item.dateIso.size() >= 10 && item.dateIso.size() <= 40;
+    }
+
+    function isValidHistoryList(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 25 &&
+        isValidHistoryItem(arr[0]);
+    }
+
+    function isValidServiceOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'fullName', 'phone', 'email', 'clientType', 'serviceName',
+          'equipmentModel', 'problemDescription', 'location', 'attachments',
+          'preferredDate', 'status', 'assignedTechnician', 'quoteAmount',
+          'quoteCurrency', 'paymentStatus', 'amountPaid', 'paymentMethod',
+          'adminNotes', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'fullName', 'phone', 'email', 'clientType', 'serviceName',
+          'equipmentModel', 'problemDescription', 'location', 'attachments',
+          'preferredDate', 'status', 'assignedTechnician', 'quoteAmount',
+          'quoteCurrency', 'paymentStatus', 'amountPaid', 'paymentMethod',
+          'adminNotes', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        isValidClientType(data.clientType) &&
+        isValidServiceName(data.serviceName) &&
+        data.equipmentModel is string && data.equipmentModel.size() <= 120 &&
+        data.problemDescription is string && data.problemDescription.size() >= 10 && data.problemDescription.size() <= 2000 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 160 &&
+        isValidAttachmentList(data.attachments) &&
+        data.preferredDate is string && data.preferredDate.size() <= 20 &&
+        isValidOrderStatus(data.status) &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        (data.quoteAmount is int || data.quoteAmount is float) && data.quoteAmount >= 0 && data.quoteAmount <= 100000000 &&
+        data.quoteCurrency in ['MT', 'USD'] &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0 && data.amountPaid <= 100000000 &&
+        isValidPaymentMethod(data.paymentMethod) &&
+        data.adminNotes is string && data.adminNotes.size() <= 2000 &&
+        isValidHistoryList(data.history) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceOrderStatus(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'clientType', 'serviceName', 'preferredDate', 'status',
+          'assignedTechnician', 'quoteAmount', 'quoteCurrency', 'paymentStatus',
+          'amountPaid', 'adminNotes', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'clientType', 'serviceName', 'preferredDate', 'status',
+          'assignedTechnician', 'quoteAmount', 'quoteCurrency', 'paymentStatus',
+          'amountPaid', 'adminNotes', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        isValidClientType(data.clientType) &&
+        isValidServiceName(data.serviceName) &&
+        data.preferredDate is string && data.preferredDate.size() <= 20 &&
+        isValidOrderStatus(data.status) &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        (data.quoteAmount is int || data.quoteAmount is float) && data.quoteAmount >= 0 && data.quoteAmount <= 100000000 &&
+        data.quoteCurrency in ['MT', 'USD'] &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0 && data.amountPaid <= 100000000 &&
+        data.adminNotes is string && data.adminNotes.size() <= 2000 &&
+        isValidHistoryList(data.history) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Oficina de Reparação ---
+    function isValidWorkshopEquipmentType(val) {
+      return val is string && val in [
+        'Computador Desktop',
+        'Computador Portátil',
+        'Monitor',
+        'Impressora',
+        'Telemóvel / Tablet',
+        'Outro'
+      ];
+    }
+
+    function isValidWorkshopRepairService(val) {
+      return val is string && val in [
+        'Reparação de Computadores (Desktop e Portátil)',
+        'Reparação de Monitores',
+        'Reparação de Impressoras',
+        'Reparação de Telemóveis e Tablets',
+        'Actualização de Hardware e Software',
+        'Remoção de Vírus e Malware',
+        'Recuperação de Dados',
+        'Manutenção Preventiva',
+        'Diagnóstico Geral'
+      ];
+    }
+
+    function isValidWorkshopStatus(val) {
+      return val is string && val in [
+        'Recebido',
+        'Diagnóstico',
+        'Aguarda aprovação',
+        'Aprovado',
+        'Orçamento rejeitado',
+        'Em reparação',
+        'Aguardando peças',
+        'Teste e controlo de qualidade',
+        'Pronto para entrega',
+        'Concluído',
+        'Cancelado'
+      ];
+    }
+
+    function isValidClientDecision(val) {
+      return val is string && val in ['Pendente', 'Aprovado', 'Rejeitado'];
+    }
+
+    function isValidWorkshopPartUsedItem(item) {
+      return item is map &&
+        item.keys().hasAll(['partId', 'sku', 'name', 'quantity', 'unitPrice']) &&
+        item.keys().hasOnly(['partId', 'sku', 'name', 'quantity', 'unitPrice']) &&
+        item.partId is string && item.partId.size() >= 1 && item.partId.size() <= 60 &&
+        item.sku is string && item.sku.size() <= 40 &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 120 &&
+        (item.quantity is int || item.quantity is float) && item.quantity >= 1 && item.quantity <= 100 &&
+        (item.unitPrice is int || item.unitPrice is float) && item.unitPrice >= 0 && item.unitPrice <= 10000000;
+    }
+
+    function isValidWorkshopPartsUsedList(arr) {
+      return arr is list && arr.size() <= 15 &&
+        (arr.size() == 0 || isValidWorkshopPartUsedItem(arr[0]));
+    }
+
+    function isValidWorkshopOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'clientName', 'phone', 'email', 'equipmentType', 'repairService',
+          'equipmentBrandModel', 'serialNumber', 'problemDescription', 'diagnosisNotes',
+          'repairWorkLog', 'qaPassed', 'qaNotes', 'partsUsed', 'laborAmount', 'quoteAmount',
+          'clientDecision', 'paymentStatus', 'amountPaid', 'paymentMethod',
+          'assignedTechnician', 'status', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'clientName', 'phone', 'email', 'equipmentType', 'repairService',
+          'equipmentBrandModel', 'serialNumber', 'problemDescription', 'diagnosisNotes',
+          'repairWorkLog', 'qaPassed', 'qaNotes', 'partsUsed', 'laborAmount', 'quoteAmount',
+          'clientDecision', 'paymentStatus', 'amountPaid', 'paymentMethod',
+          'assignedTechnician', 'status', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() <= 160 &&
+        isValidWorkshopEquipmentType(data.equipmentType) &&
+        isValidWorkshopRepairService(data.repairService) &&
+        data.equipmentBrandModel is string && data.equipmentBrandModel.size() <= 120 &&
+        data.serialNumber is string && data.serialNumber.size() <= 80 &&
+        data.problemDescription is string && data.problemDescription.size() >= 5 && data.problemDescription.size() <= 2000 &&
+        data.diagnosisNotes is string && data.diagnosisNotes.size() <= 2000 &&
+        data.repairWorkLog is string && data.repairWorkLog.size() <= 2000 &&
+        data.qaPassed is bool &&
+        data.qaNotes is string && data.qaNotes.size() <= 500 &&
+        isValidWorkshopPartsUsedList(data.partsUsed) &&
+        (data.laborAmount is int || data.laborAmount is float) && data.laborAmount >= 0 && data.laborAmount <= 100000000 &&
+        (data.quoteAmount is int || data.quoteAmount is float) && data.quoteAmount >= 0 && data.quoteAmount <= 100000000 &&
+        isValidClientDecision(data.clientDecision) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0 && data.amountPaid <= 100000000 &&
+        isValidPaymentMethod(data.paymentMethod) &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        isValidWorkshopStatus(data.status) &&
+        isValidHistoryList(data.history) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopOrderStatus(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'equipmentType', 'repairService', 'equipmentBrandModel',
+          'diagnosisNotes', 'partsUsed', 'laborAmount', 'quoteAmount',
+          'clientDecision', 'paymentStatus', 'amountPaid', 'assignedTechnician',
+          'status', 'qaPassed', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'equipmentType', 'repairService', 'equipmentBrandModel',
+          'diagnosisNotes', 'partsUsed', 'laborAmount', 'quoteAmount',
+          'clientDecision', 'paymentStatus', 'amountPaid', 'assignedTechnician',
+          'status', 'qaPassed', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        isValidWorkshopEquipmentType(data.equipmentType) &&
+        isValidWorkshopRepairService(data.repairService) &&
+        data.equipmentBrandModel is string && data.equipmentBrandModel.size() <= 120 &&
+        data.diagnosisNotes is string && data.diagnosisNotes.size() <= 2000 &&
+        isValidWorkshopPartsUsedList(data.partsUsed) &&
+        (data.laborAmount is int || data.laborAmount is float) && data.laborAmount >= 0 && data.laborAmount <= 100000000 &&
+        (data.quoteAmount is int || data.quoteAmount is float) && data.quoteAmount >= 0 && data.quoteAmount <= 100000000 &&
+        isValidClientDecision(data.clientDecision) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0 && data.amountPaid <= 100000000 &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        isValidWorkshopStatus(data.status) &&
+        data.qaPassed is bool &&
+        isValidHistoryList(data.history) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopPart(data, partId) {
+      return data.keys().hasAll([
+          'partId', 'sku', 'name', 'category', 'quantity', 'minStock', 'unitPrice', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'partId', 'sku', 'name', 'category', 'quantity', 'minStock', 'unitPrice', 'updatedAt'
+        ]) &&
+        data.partId == partId &&
+        isValidGenericId(data.partId) &&
+        data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        (data.quantity is int || data.quantity is float) && data.quantity >= 0 && data.quantity <= 100000 &&
+        (data.minStock is int || data.minStock is float) && data.minStock >= 0 && data.minStock <= 10000 &&
+        (data.unitPrice is int || data.unitPrice is float) && data.unitPrice >= 0 && data.unitPrice <= 10000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopTechnician(data, techId) {
+      return data.keys().hasAll([
+          'techId', 'name', 'email', 'phone', 'specialty', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'techId', 'name', 'email', 'phone', 'specialty', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.techId == techId &&
+        isValidGenericId(data.techId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 120 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Configurador de PCs ---
+    function isValidPcBuildOrder(data, buildId) {
+      return data.keys().hasAll([
+          'buildCode', 'clientName', 'phone', 'email', 'categoryProfileId',
+          'cpuName', 'gpuName', 'ramName', 'ssdName', 'caseName', 'psuName',
+          'cpuPrice', 'gpuPrice', 'ramPrice', 'ssdPrice', 'casePrice', 'psuPrice',
+          'assemblyFee', 'totalPrice', 'notes', 'status', 'assignedTechnician',
+          'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'buildCode', 'clientName', 'phone', 'email', 'categoryProfileId',
+          'cpuName', 'gpuName', 'ramName', 'ssdName', 'caseName', 'psuName',
+          'cpuPrice', 'gpuPrice', 'ramPrice', 'ssdPrice', 'casePrice', 'psuPrice',
+          'assemblyFee', 'totalPrice', 'notes', 'status', 'assignedTechnician',
+          'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.buildCode == buildId &&
+        isValidTicketId(data.buildCode) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.categoryProfileId is string && data.categoryProfileId.size() <= 50 &&
+        data.cpuName is string && data.cpuName.size() <= 150 &&
+        data.gpuName is string && data.gpuName.size() <= 150 &&
+        data.ramName is string && data.ramName.size() <= 150 &&
+        data.ssdName is string && data.ssdName.size() <= 150 &&
+        data.caseName is string && data.caseName.size() <= 150 &&
+        data.psuName is string && data.psuName.size() <= 150 &&
+        (data.totalPrice is int || data.totalPrice is float) && data.totalPrice >= 0 && data.totalPrice <= 100000000 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.status is string && data.status.size() <= 50 &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        isValidHistoryList(data.history) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPcBuildOrderStatus(data, buildId) {
+      return data.keys().hasAll([
+          'buildCode', 'categoryProfileId', 'cpuName', 'gpuName', 'ramName',
+          'ssdName', 'caseName', 'psuName', 'totalPrice', 'status',
+          'assignedTechnician', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'buildCode', 'categoryProfileId', 'cpuName', 'gpuName', 'ramName',
+          'ssdName', 'caseName', 'psuName', 'totalPrice', 'status',
+          'assignedTechnician', 'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.buildCode == buildId &&
+        isValidTicketId(data.buildCode) &&
+        data.categoryProfileId is string && data.categoryProfileId.size() <= 50 &&
+        data.cpuName is string && data.cpuName.size() <= 150 &&
+        data.gpuName is string && data.gpuName.size() <= 150 &&
+        data.ramName is string && data.ramName.size() <= 150 &&
+        data.ssdName is string && data.ssdName.size() <= 150 &&
+        data.caseName is string && data.caseName.size() <= 150 &&
+        data.psuName is string && data.psuName.size() <= 150 &&
+        (data.totalPrice is int || data.totalPrice is float) && data.totalPrice >= 0 && data.totalPrice <= 100000000 &&
+        data.status is string && data.status.size() <= 50 &&
+        data.assignedTechnician is string && data.assignedTechnician.size() <= 120 &&
+        isValidHistoryList(data.history) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreOrderItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'name', 'price', 'quantity']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 80 &&
+        item.name is string && item.name.size() >= 2 && item.name.size() <= 160 &&
+        (item.price is int || item.price is float) && item.price >= 0 && item.price <= 5000000 &&
+        item.quantity is int && item.quantity >= 1 && item.quantity <= 100;
+    }
+
+    function isValidStoreOrderItemsList(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 30 &&
+        isValidStoreOrderItem(arr[0]);
+    }
+
+    function isValidStoreDeliveryMethod(val) {
+      return val is string && val in [
+        'Levantamento na Oficina',
+        'Entrega Expresso Maputo/Matola',
+        'Envio Nacional Transportadora'
+      ];
+    }
+
+    function isValidStorePaymentMethod(val) {
+      return val is string && val in [
+        'M-Pesa',
+        'E-Mola',
+        'Transferência Bancária',
+        'Pagamento no Levantamento / POS'
+      ];
+    }
+
+    function isValidStorePaymentStatus(val) {
+      return val is string && val in ['Pendente', 'Confirmado', 'Reembolsado'];
+    }
+
+    function isValidStoreOrderStatusVal(val) {
+      return val is string && val in [
+        'Pendente',
+        'Confirmado',
+        'Em preparação',
+        'Em rota de entrega',
+        'Pronto para levantamento',
+        'Concluído',
+        'Cancelado'
+      ];
+    }
+
+    function isValidStoreOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'clientName', 'phone', 'email', 'deliveryAddress',
+          'deliveryMethod', 'deliveryCost', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'items', 'subtotal', 'totalAmount', 'notes',
+          'adminNotes', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'clientName', 'phone', 'email', 'deliveryAddress',
+          'deliveryMethod', 'deliveryCost', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'items', 'subtotal', 'totalAmount', 'notes',
+          'adminNotes', 'history', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.deliveryAddress is string && data.deliveryAddress.size() >= 2 && data.deliveryAddress.size() <= 200 &&
+        isValidStoreDeliveryMethod(data.deliveryMethod) &&
+        (data.deliveryCost is int || data.deliveryCost is float) && data.deliveryCost >= 0 && data.deliveryCost <= 50000 &&
+        isValidStorePaymentMethod(data.paymentMethod) &&
+        isValidStorePaymentStatus(data.paymentStatus) &&
+        isValidStoreOrderStatusVal(data.orderStatus) &&
+        isValidStoreOrderItemsList(data.items) &&
+        (data.subtotal is int || data.subtotal is float) && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+        (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.adminNotes is string && data.adminNotes.size() <= 1000 &&
+        isValidHistoryList(data.history) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreOrderStatus(data, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'deliveryMethod', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'itemsSummary', 'itemCount', 'totalAmount',
+          'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'deliveryMethod', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'itemsSummary', 'itemCount', 'totalAmount',
+          'history', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderCode == orderId &&
+        isValidTicketId(data.orderCode) &&
+        isValidStoreDeliveryMethod(data.deliveryMethod) &&
+        isValidStorePaymentMethod(data.paymentMethod) &&
+        isValidStorePaymentStatus(data.paymentStatus) &&
+        isValidStoreOrderStatusVal(data.orderStatus) &&
+        data.itemsSummary is string && data.itemsSummary.size() <= 300 &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 500 &&
+        (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+        isValidHistoryList(data.history) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 3. Consultoria TI (privado com PII)
+    match /consultancyRequests/{ticketId} {
+      allow get: if isValidTicketId(ticketId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidTicketId(ticketId) &&
+        isValidConsultancyRequest(incoming(), ticketId) &&
+        incoming().status == 'Recebido' &&
+        incoming().adminResponse == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ((!isSignedIn() && incoming().ownerUid == '') || (isSignedIn() && incoming().ownerUid == request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/consultancyStatus/$(ticketId));
+
+      allow update: if isValidTicketId(ticketId) &&
+        isAdmin() &&
+        isValidConsultancyRequest(incoming(), ticketId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+
+      allow delete: if isValidTicketId(ticketId) && isAdmin();
+    }
+
+    // 4. Consultoria TI (espelho público sem PII)
+    match /consultancyStatus/{ticketId} {
+      allow get: if isValidTicketId(ticketId);
+      allow list: if false;
+
+      allow create: if isValidTicketId(ticketId) &&
+        isValidConsultancyStatus(incoming(), ticketId) &&
+        incoming().status == 'Recebido' &&
+        incoming().adminResponse == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/consultancyRequests/$(ticketId));
+
+      allow update: if isValidTicketId(ticketId) &&
+        isAdmin() &&
+        isValidConsultancyStatus(incoming(), ticketId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+
+      allow delete: if isValidTicketId(ticketId) && isAdmin();
+    }
+
+    // 5. Contratação de Serviços Informáticos (privado com PII)
+    match /serviceOrders/{orderId} {
+      allow get: if isValidTicketId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidServiceOrder(incoming(), orderId) &&
+        incoming().status == 'Recebido' &&
+        incoming().assignedTechnician == '' &&
+        incoming().quoteAmount == 0 &&
+        incoming().paymentStatus == 'Pendente' &&
+        incoming().amountPaid == 0 &&
+        incoming().paymentMethod == 'Por definir' &&
+        incoming().adminNotes == '' &&
+        incoming().history.size() == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ((!isSignedIn() && incoming().ownerUid == '') || (isSignedIn() && incoming().ownerUid == request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/serviceOrderStatus/$(orderId));
+
+      allow update: if isValidTicketId(orderId) &&
+        isAdmin() &&
+        isValidServiceOrder(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedTechnician', 'quoteAmount', 'quoteCurrency',
+          'paymentStatus', 'amountPaid', 'paymentMethod', 'adminNotes',
+          'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 6. Contratação de Serviços Informáticos (espelho público sem PII)
+    match /serviceOrderStatus/{orderId} {
+      allow get: if isValidTicketId(orderId);
+      allow list: if false;
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidServiceOrderStatus(incoming(), orderId) &&
+        incoming().status == 'Recebido' &&
+        incoming().assignedTechnician == '' &&
+        incoming().quoteAmount == 0 &&
+        incoming().paymentStatus == 'Pendente' &&
+        incoming().amountPaid == 0 &&
+        incoming().adminNotes == '' &&
+        incoming().history.size() == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/serviceOrders/$(orderId));
+
+      allow update: if isValidTicketId(orderId) &&
+        isAdmin() &&
+        isValidServiceOrderStatus(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedTechnician', 'quoteAmount', 'quoteCurrency',
+          'paymentStatus', 'amountPaid', 'adminNotes',
+          'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 7. Oficina de Reparação (privado com PII)
+    match /workshopOrders/{orderId} {
+      allow get: if isValidTicketId(orderId) && (
+        isWorkshopStaff() ||
+        (isSignedIn() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isWorkshopStaff();
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidWorkshopOrder(incoming(), orderId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/workshopOrderStatus/$(orderId)) && (
+          isWorkshopStaff() ||
+          (
+            incoming().status == 'Recebido' &&
+            incoming().diagnosisNotes == '' &&
+            incoming().repairWorkLog == '' &&
+            incoming().qaPassed == false &&
+            incoming().qaNotes == '' &&
+            incoming().partsUsed.size() == 0 &&
+            incoming().laborAmount == 0 &&
+            incoming().quoteAmount == 0 &&
+            incoming().clientDecision == 'Pendente' &&
+            incoming().paymentStatus == 'Pendente' &&
+            incoming().amountPaid == 0 &&
+            incoming().paymentMethod == 'Por definir' &&
+            incoming().assignedTechnician == '' &&
+            incoming().history.size() == 1 &&
+            ((!isSignedIn() && incoming().ownerUid == '') || (isSignedIn() && incoming().ownerUid == request.auth.uid))
+          )
+        );
+
+      allow update: if isValidTicketId(orderId) &&
+        isWorkshopStaff() &&
+        isValidWorkshopOrder(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'phone', 'email', 'problemDescription',
+          'equipmentType', 'repairService', 'equipmentBrandModel', 'serialNumber',
+          'diagnosisNotes', 'repairWorkLog', 'qaPassed', 'qaNotes',
+          'partsUsed', 'laborAmount', 'quoteAmount', 'clientDecision',
+          'paymentStatus', 'amountPaid', 'paymentMethod', 'assignedTechnician',
+          'status', 'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 8. Oficina de Reparação (espelho público sem PII + aprovação de orçamento pelo cliente)
+    match /workshopOrderStatus/{orderId} {
+      allow get: if isValidTicketId(orderId);
+      allow list: if false;
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidWorkshopOrderStatus(incoming(), orderId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/workshopOrders/$(orderId)) && (
+          isWorkshopStaff() ||
+          (
+            incoming().status == 'Recebido' &&
+            incoming().diagnosisNotes == '' &&
+            incoming().partsUsed.size() == 0 &&
+            incoming().laborAmount == 0 &&
+            incoming().quoteAmount == 0 &&
+            incoming().clientDecision == 'Pendente' &&
+            incoming().paymentStatus == 'Pendente' &&
+            incoming().amountPaid == 0 &&
+            incoming().assignedTechnician == '' &&
+            incoming().qaPassed == false &&
+            incoming().history.size() == 1
+          )
+        );
+
+      allow update: if isValidTicketId(orderId) &&
+        isValidWorkshopOrderStatus(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isWorkshopStaff() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'equipmentType', 'repairService', 'equipmentBrandModel',
+              'diagnosisNotes', 'partsUsed', 'laborAmount', 'quoteAmount',
+              'clientDecision', 'paymentStatus', 'amountPaid', 'assignedTechnician',
+              'status', 'qaPassed', 'history', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'Aguarda aprovação' &&
+            existing().clientDecision == 'Pendente' &&
+            incoming().clientDecision in ['Aprovado', 'Rejeitado'] &&
+            (
+              (incoming().clientDecision == 'Aprovado' && incoming().status == 'Aprovado') ||
+              (incoming().clientDecision == 'Rejeitado' && incoming().status == 'Orçamento rejeitado')
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['clientDecision', 'status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 9. Peças e Stock da Oficina
+    match /workshopParts/{partId} {
+      allow get, list: if isWorkshopStaff();
+
+      allow create, update: if isValidGenericId(partId) &&
+        isWorkshopStaff() &&
+        isValidWorkshopPart(incoming(), partId) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidGenericId(partId) && isAdmin();
+    }
+
+    // 10. Técnicos da Oficina
+    match /workshopTechnicians/{techId} {
+      allow get: if isValidGenericId(techId) && (
+        isAdmin() ||
+        (isSignedIn() && request.auth.uid == techId)
+      );
+      allow list: if isWorkshopStaff();
+
+      allow create: if isValidGenericId(techId) &&
+        isAdmin() &&
+        isValidWorkshopTechnician(incoming(), techId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(techId) &&
+        isAdmin() &&
+        isValidWorkshopTechnician(incoming(), techId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'phone', 'specialty', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if isValidGenericId(techId) && isAdmin();
+    }
+
+    // 11. Configurador de PCs (privado com PII)
+    match /pcBuildOrders/{buildId} {
+      allow get: if isValidTicketId(buildId) && (
+        isWorkshopStaff() ||
+        (isSignedIn() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isWorkshopStaff();
+
+      allow create: if isValidTicketId(buildId) &&
+        isValidPcBuildOrder(incoming(), buildId) &&
+        incoming().status == 'Recebido' &&
+        incoming().assignedTechnician == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/pcBuildOrderStatus/$(buildId)) &&
+        ((!isSignedIn() && incoming().ownerUid == '') || (isSignedIn() && incoming().ownerUid == request.auth.uid));
+
+      allow update: if isValidTicketId(buildId) &&
+        isWorkshopStaff() &&
+        isValidPcBuildOrder(incoming(), buildId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'phone', 'email', 'categoryProfileId',
+          'cpuName', 'gpuName', 'ramName', 'ssdName', 'caseName', 'psuName',
+          'cpuPrice', 'gpuPrice', 'ramPrice', 'ssdPrice', 'casePrice', 'psuPrice',
+          'assemblyFee', 'totalPrice', 'notes', 'status', 'assignedTechnician',
+          'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(buildId) && isAdmin();
+    }
+
+    // 12. Configurador de PCs (espelho público sem PII)
+    match /pcBuildOrderStatus/{buildId} {
+      allow get: if isValidTicketId(buildId);
+      allow list: if false;
+
+      allow create: if isValidTicketId(buildId) &&
+        isValidPcBuildOrderStatus(incoming(), buildId) &&
+        incoming().status == 'Recebido' &&
+        incoming().assignedTechnician == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/pcBuildOrders/$(buildId));
+
+      allow update: if isValidTicketId(buildId) &&
+        isWorkshopStaff() &&
+        isValidPcBuildOrderStatus(incoming(), buildId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryProfileId', 'cpuName', 'gpuName', 'ramName',
+          'ssdName', 'caseName', 'psuName', 'totalPrice', 'status',
+          'assignedTechnician', 'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(buildId) && isAdmin();
+    }
+
+    // 13. Encomendas da Loja Online (privado com PII)
+    match /storeOrders/{orderId} {
+      allow get: if isValidTicketId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidStoreOrder(incoming(), orderId) &&
+        incoming().orderStatus == 'Pendente' &&
+        incoming().paymentStatus == 'Pendente' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/storeOrderStatus/$(orderId)) &&
+        ((!isSignedIn() && incoming().ownerUid == '') || (isSignedIn() && incoming().ownerUid == request.auth.uid));
+
+      allow update: if isValidTicketId(orderId) &&
+        isAdmin() &&
+        isValidStoreOrder(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'phone', 'email', 'deliveryAddress', 'deliveryMethod',
+          'deliveryCost', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'items', 'subtotal', 'totalAmount', 'notes', 'adminNotes', 'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 14. Encomendas da Loja Online (espelho público sem PII)
+    match /storeOrderStatus/{orderId} {
+      allow get: if isValidTicketId(orderId);
+      allow list: if false;
+
+      allow create: if isValidTicketId(orderId) &&
+        isValidStoreOrderStatus(incoming(), orderId) &&
+        incoming().orderStatus == 'Pendente' &&
+        incoming().paymentStatus == 'Pendente' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/storeOrders/$(orderId));
+
+      allow update: if isValidTicketId(orderId) &&
+        isAdmin() &&
+        isValidStoreOrderStatus(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deliveryMethod', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'itemsSummary', 'itemCount', 'totalAmount', 'history', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTicketId(orderId) && isAdmin();
+    }
+
+    // 15. Lista de administradores
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Painel do Funcionário & Painel do Director ---
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidDepartment(val) {
+      return val is string && val in [
+        'Consultoria TI',
+        'Serviços Informáticos',
+        'Projetos Web',
+        'Oficina',
+        'Montagem de PCs',
+        'Importação e Exportação',
+        'Loja',
+        'Marketing',
+        'Administração',
+        'Financeiro'
+      ];
+    }
+
+    function isValidEmployee(data, employeeId) {
+      return data.keys().hasAll([
+          'employeeId', 'authUid', 'fullName', 'email', 'phone', 'roleTitle',
+          'department', 'shiftSchedule', 'baseSalary', 'benefits', 'contractType',
+          'contractEndDate', 'status', 'responsibilities', 'canViewPayroll',
+          'canApproveQuotes', 'canManageFinance', 'performanceScore',
+          'performanceNotes', 'promotionHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'employeeId', 'authUid', 'fullName', 'email', 'phone', 'roleTitle',
+          'department', 'shiftSchedule', 'baseSalary', 'benefits', 'contractType',
+          'contractEndDate', 'status', 'responsibilities', 'canViewPayroll',
+          'canApproveQuotes', 'canManageFinance', 'performanceScore',
+          'performanceNotes', 'promotionHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        data.employeeId == employeeId &&
+        isValidGenericId(data.employeeId) &&
+        data.authUid is string && data.authUid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 100 &&
+        isValidDepartment(data.department) &&
+        data.shiftSchedule is string && data.shiftSchedule.size() <= 120 &&
+        (data.baseSalary is int || data.baseSalary is float) && data.baseSalary >= 0 && data.baseSalary <= 100000000 &&
+        data.benefits is string && data.benefits.size() <= 300 &&
+        data.contractType in ['Efectivo', 'A prazo', 'Prestação de serviços', 'Estágio'] &&
+        data.contractEndDate is string && data.contractEndDate.size() <= 20 &&
+        data.status in ['Activo', 'Inactivo'] &&
+        data.responsibilities is string && data.responsibilities.size() <= 1000 &&
+        data.canViewPayroll is bool &&
+        data.canApproveQuotes is bool &&
+        data.canManageFinance is bool &&
+        (data.performanceScore is int || data.performanceScore is float) && data.performanceScore >= 0 && data.performanceScore <= 5 &&
+        data.performanceNotes is string && data.performanceNotes.size() <= 1000 &&
+        data.promotionHistory is string && data.promotionHistory.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeeDirectory(data, employeeId) {
+      return data.keys().hasAll([
+          'employeeId', 'authUid', 'fullName', 'roleTitle', 'department', 'status', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'employeeId', 'authUid', 'fullName', 'roleTitle', 'department', 'status', 'updatedAt'
+        ]) &&
+        data.employeeId == employeeId &&
+        isValidGenericId(data.employeeId) &&
+        data.authUid is string && data.authUid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 100 &&
+        isValidDepartment(data.department) &&
+        data.status in ['Activo', 'Inactivo'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data, recordId) {
+      return data.keys().hasAll([
+          'recordId', 'employeeUid', 'employeeName', 'department', 'dateKey',
+          'checkInTime', 'checkOutTime', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordId', 'employeeUid', 'employeeName', 'department', 'dateKey',
+          'checkInTime', 'checkOutTime', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.recordId == recordId &&
+        isValidGenericId(data.recordId) &&
+        data.employeeUid is string && data.employeeUid.size() >= 3 && data.employeeUid.size() <= 128 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 120 &&
+        isValidDepartment(data.department) &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+        data.checkInTime is string && data.checkInTime.size() <= 40 &&
+        data.checkOutTime is string && data.checkOutTime.size() <= 40 &&
+        data.status in ['Presente', 'Concluído', 'Atraso', 'Falta Justificada'] &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRequest(data, requestId) {
+      return data.keys().hasAll([
+          'requestId', 'employeeUid', 'employeeName', 'department', 'kind',
+          'startDate', 'endDate', 'reason', 'status', 'directorNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requestId', 'employeeUid', 'employeeName', 'department', 'kind',
+          'startDate', 'endDate', 'reason', 'status', 'directorNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.requestId == requestId &&
+        isValidGenericId(data.requestId) &&
+        data.employeeUid is string && data.employeeUid.size() >= 3 && data.employeeUid.size() <= 128 &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 120 &&
+        isValidDepartment(data.department) &&
+        data.kind in ['Férias', 'Dispensa', 'Justificação de Falta'] &&
+        data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20 &&
+        data.endDate is string && data.endDate.size() >= 8 && data.endDate.size() <= 20 &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 1000 &&
+        data.status in ['Pendente', 'Aprovado', 'Rejeitado'] &&
+        data.directorNotes is string && data.directorNotes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeeTask(data, taskId) {
+      return data.keys().hasAll([
+          'taskId', 'title', 'description', 'department', 'assigneeUid',
+          'assigneeName', 'priority', 'status', 'progress', 'dueDate',
+          'attachmentNote', 'difficultyNote', 'supervisorReview', 'rating',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'taskId', 'title', 'description', 'department', 'assigneeUid',
+          'assigneeName', 'priority', 'status', 'progress', 'dueDate',
+          'attachmentNote', 'difficultyNote', 'supervisorReview', 'rating',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.taskId == taskId &&
+        isValidGenericId(data.taskId) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.description is string && data.description.size() <= 1500 &&
+        isValidDepartment(data.department) &&
+        data.assigneeUid is string && data.assigneeUid.size() >= 1 && data.assigneeUid.size() <= 128 &&
+        data.assigneeName is string && data.assigneeName.size() >= 2 && data.assigneeName.size() <= 120 &&
+        data.priority in ['Baixa', 'Normal', 'Alta', 'Urgente'] &&
+        data.status in ['Pendente', 'Em curso', 'Submetida', 'Concluída', 'Com dificuldade'] &&
+        (data.progress is int || data.progress is float) && data.progress >= 0 && data.progress <= 100 &&
+        data.dueDate is string && data.dueDate.size() <= 20 &&
+        data.attachmentNote is string && data.attachmentNote.size() <= 500 &&
+        data.difficultyNote is string && data.difficultyNote.size() <= 800 &&
+        data.supervisorReview is string && data.supervisorReview.size() <= 800 &&
+        (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 5 &&
+        data.createdByUid is string && data.createdByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInternalClient(data, clientId) {
+      return data.keys().hasAll([
+          'clientId', 'name', 'company', 'email', 'phone', 'department',
+          'assignedToUid', 'status', 'lastNote', 'complaintSummary',
+          'quoteAmount', 'quoteStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clientId', 'name', 'company', 'email', 'phone', 'department',
+          'assignedToUid', 'status', 'lastNote', 'complaintSummary',
+          'quoteAmount', 'quoteStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.clientId == clientId &&
+        isValidGenericId(data.clientId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.company is string && data.company.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        isValidDepartment(data.department) &&
+        data.assignedToUid is string && data.assignedToUid.size() <= 128 &&
+        data.status in ['Activo', 'Prospecção', 'Atendimento', 'Reclamação'] &&
+        data.lastNote is string && data.lastNote.size() <= 1000 &&
+        data.complaintSummary is string && data.complaintSummary.size() <= 800 &&
+        (data.quoteAmount is int || data.quoteAmount is float) && data.quoteAmount >= 0 && data.quoteAmount <= 100000000 &&
+        data.quoteStatus in ['Nenhum', 'Rascunho', 'Enviado', 'Aprovado'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInternalMessage(data, messageId) {
+      return data.keys().hasAll([
+          'messageId', 'kind', 'title', 'body', 'senderUid', 'senderName',
+          'recipientUid', 'department', 'meetingDate', 'priority', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'messageId', 'kind', 'title', 'body', 'senderUid', 'senderName',
+          'recipientUid', 'department', 'meetingDate', 'priority', 'createdAt'
+        ]) &&
+        data.messageId == messageId &&
+        isValidGenericId(data.messageId) &&
+        data.kind in ['mensagem', 'comunicado', 'solicitacao', 'reuniao'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 2 && data.body.size() <= 2000 &&
+        data.senderUid is string && data.senderUid.size() >= 3 && data.senderUid.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 120 &&
+        data.recipientUid is string && data.recipientUid.size() >= 3 && data.recipientUid.size() <= 128 &&
+        data.department is string && data.department.size() <= 60 &&
+        data.meetingDate is string && data.meetingDate.size() <= 40 &&
+        data.priority in ['Normal', 'Alta', 'Urgente'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFinanceEntry(data, entryId) {
+      return data.keys().hasAll([
+          'entryId', 'kind', 'category', 'department', 'description',
+          'amount', 'paymentStatus', 'dueDate', 'sensitiveApproved',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'entryId', 'kind', 'category', 'department', 'description',
+          'amount', 'paymentStatus', 'dueDate', 'sensitiveApproved',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.entryId == entryId &&
+        isValidGenericId(data.entryId) &&
+        data.kind in ['receita', 'despesa', 'a_receber', 'a_pagar', 'salario'] &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        isValidDepartment(data.department) &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+        (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 1000000000 &&
+        data.paymentStatus in ['Pendente', 'Pago', 'Vencido'] &&
+        data.dueDate is string && data.dueDate.size() <= 20 &&
+        data.sensitiveApproved is bool &&
+        data.createdByUid is string && data.createdByUid.size() >= 3 && data.createdByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyProject(data, projectId) {
+      return data.keys().hasAll([
+          'projectId', 'title', 'department', 'managerName', 'managerUid',
+          'status', 'budget', 'costSpent', 'progress', 'deadline',
+          'technicalReport', 'deliveryApproved', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'projectId', 'title', 'department', 'managerName', 'managerUid',
+          'status', 'budget', 'costSpent', 'progress', 'deadline',
+          'technicalReport', 'deliveryApproved', 'createdAt', 'updatedAt'
+        ]) &&
+        data.projectId == projectId &&
+        isValidGenericId(data.projectId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        isValidDepartment(data.department) &&
+        data.managerName is string && data.managerName.size() <= 120 &&
+        data.managerUid is string && data.managerUid.size() <= 128 &&
+        data.status in ['Planeamento', 'Em desenvolvimento', 'Em revisão', 'Concluído', 'Suspenso'] &&
+        (data.budget is int || data.budget is float) && data.budget >= 0 && data.budget <= 1000000000 &&
+        (data.costSpent is int || data.costSpent is float) && data.costSpent >= 0 && data.costSpent <= 1000000000 &&
+        (data.progress is int || data.progress is float) && data.progress >= 0 && data.progress <= 100 &&
+        data.deadline is string && data.deadline.size() <= 20 &&
+        data.technicalReport is string && data.technicalReport.size() <= 1500 &&
+        data.deliveryApproved is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyInventoryItem(data, itemId) {
+      return data.keys().hasAll([
+          'itemId', 'sku', 'name', 'category', 'supplier', 'costPrice',
+          'salePrice', 'discountPct', 'quantity', 'minStock', 'soldCount',
+          'campaignTag', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'itemId', 'sku', 'name', 'category', 'supplier', 'costPrice',
+          'salePrice', 'discountPct', 'quantity', 'minStock', 'soldCount',
+          'campaignTag', 'updatedAt'
+        ]) &&
+        data.itemId == itemId &&
+        isValidGenericId(data.itemId) &&
+        data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.category is string && data.category.size() <= 80 &&
+        data.supplier is string && data.supplier.size() <= 120 &&
+        (data.costPrice is int || data.costPrice is float) && data.costPrice >= 0 && data.costPrice <= 100000000 &&
+        (data.salePrice is int || data.salePrice is float) && data.salePrice >= 0 && data.salePrice <= 100000000 &&
+        (data.discountPct is int || data.discountPct is float) && data.discountPct >= 0 && data.discountPct <= 90 &&
+        (data.quantity is int || data.quantity is float) && data.quantity >= 0 && data.quantity <= 1000000 &&
+        (data.minStock is int || data.minStock is float) && data.minStock >= 0 && data.minStock <= 100000 &&
+        (data.soldCount is int || data.soldCount is float) && data.soldCount >= 0 && data.soldCount <= 10000000 &&
+        data.campaignTag is string && data.campaignTag.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanySetting(data, settingId) {
+      return data.keys().hasAll([
+          'settingId', 'companyName', 'tagline', 'email', 'phone', 'address',
+          'schedule', 'institutionalNotice', 'partnersSummary',
+          'accessPolicyNote', 'lastBackupIso', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'settingId', 'companyName', 'tagline', 'email', 'phone', 'address',
+          'schedule', 'institutionalNotice', 'partnersSummary',
+          'accessPolicyNote', 'lastBackupIso', 'updatedAt'
+        ]) &&
+        data.settingId == settingId &&
+        isValidGenericId(data.settingId) &&
+        data.companyName is string && data.companyName.size() <= 120 &&
+        data.tagline is string && data.tagline.size() <= 160 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.address is string && data.address.size() <= 200 &&
+        data.schedule is string && data.schedule.size() <= 120 &&
+        data.institutionalNotice is string && data.institutionalNotice.size() <= 600 &&
+        data.partnersSummary is string && data.partnersSummary.size() <= 800 &&
+        data.accessPolicyNote is string && data.accessPolicyNote.size() <= 600 &&
+        data.lastBackupIso is string && data.lastBackupIso.size() <= 40 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'logId', 'actorUid', 'actorEmail', 'action', 'module', 'details', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'logId', 'actorUid', 'actorEmail', 'action', 'module', 'details', 'createdAt'
+        ]) &&
+        data.logId == logId &&
+        isValidGenericId(data.logId) &&
+        data.actorUid is string && data.actorUid.size() >= 3 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 120 &&
+        data.module is string && data.module.size() >= 2 && data.module.size() <= 60 &&
+        data.details is string && data.details.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    // 16. Funcionários (privado com salário/contrato)
+    match /employees/{employeeId} {
+      allow get: if isValidGenericId(employeeId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().authUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.authUid == request.auth.uid);
+
+      allow create: if isValidGenericId(employeeId) &&
+        isAdmin() &&
+        isValidEmployee(incoming(), employeeId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(employeeId) &&
+        isValidEmployee(incoming(), employeeId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().authUid == request.auth.uid &&
+            incoming().authUid == existing().authUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidGenericId(employeeId) && isAdmin();
+    }
+
+    // 17. Directório interno (sem salários nem contratos)
+    match /employeeDirectory/{employeeId} {
+      allow get: if isValidGenericId(employeeId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.status == 'Activo');
+
+      allow create, update: if isValidGenericId(employeeId) &&
+        isAdmin() &&
+        isValidEmployeeDirectory(incoming(), employeeId) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidGenericId(employeeId) && isAdmin();
+    }
+
+    // 18. Assiduidade
+    match /attendanceRecords/{recordId} {
+      allow get: if isValidGenericId(recordId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().employeeUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.employeeUid == request.auth.uid);
+
+      allow create: if isValidGenericId(recordId) &&
+        isVerifiedUser() &&
+        isValidAttendanceRecord(incoming(), recordId) &&
+        incoming().employeeUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(recordId) &&
+        isValidAttendanceRecord(incoming(), recordId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().employeeUid == existing().employeeUid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().employeeUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkOutTime', 'status', 'notes', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidGenericId(recordId) && isAdmin();
+    }
+
+    // 19. Férias, dispensas e justificações de faltas
+    match /leaveRequests/{requestId} {
+      allow get: if isValidGenericId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().employeeUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.employeeUid == request.auth.uid);
+
+      allow create: if isValidGenericId(requestId) &&
+        isVerifiedUser() &&
+        isValidLeaveRequest(incoming(), requestId) &&
+        incoming().employeeUid == request.auth.uid &&
+        incoming().status == 'Pendente' &&
+        incoming().directorNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(requestId) &&
+        isAdmin() &&
+        isValidLeaveRequest(incoming(), requestId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().employeeUid == existing().employeeUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'directorNotes', 'updatedAt']);
+
+      allow delete: if isValidGenericId(requestId) && isAdmin();
+    }
+
+    // 20. Tarefas dos funcionários
+    match /employeeTasks/{taskId} {
+      allow get: if isValidGenericId(taskId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().assigneeUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.assigneeUid == request.auth.uid);
+
+      allow create: if isValidGenericId(taskId) &&
+        isAdmin() &&
+        isValidEmployeeTask(incoming(), taskId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(taskId) &&
+        isValidEmployeeTask(incoming(), taskId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().assigneeUid == request.auth.uid &&
+            incoming().assigneeUid == existing().assigneeUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'progress', 'attachmentNote', 'difficultyNote', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidGenericId(taskId) && isAdmin();
+    }
+
+    // 21. Clientes internos
+    match /internalClients/{clientId} {
+      allow get: if isValidGenericId(clientId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().assignedToUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.assignedToUid == request.auth.uid);
+
+      allow create: if isValidGenericId(clientId) &&
+        isVerifiedUser() &&
+        isValidInternalClient(incoming(), clientId) &&
+        (isAdmin() || incoming().assignedToUid == request.auth.uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(clientId) &&
+        isValidInternalClient(incoming(), clientId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().assignedToUid == request.auth.uid &&
+            incoming().assignedToUid == existing().assignedToUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'lastNote', 'complaintSummary', 'quoteAmount', 'quoteStatus', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidGenericId(clientId) && isAdmin();
+    }
+
+    // 22. Comunicação interna e comunicados da Direcção
+    match /internalMessages/{messageId} {
+      allow get: if isValidGenericId(messageId) && (
+        isAdmin() ||
+        (isVerifiedUser() && (
+          existing().recipientUid == 'all' ||
+          existing().recipientUid == request.auth.uid ||
+          existing().senderUid == request.auth.uid
+        ))
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          resource.data.recipientUid == 'all' ||
+          resource.data.recipientUid == request.auth.uid ||
+          resource.data.senderUid == request.auth.uid
+        )
+      );
+
+      allow create: if isValidGenericId(messageId) &&
+        isVerifiedUser() &&
+        isValidInternalMessage(incoming(), messageId) &&
+        incoming().senderUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().kind != 'comunicado' || isAdmin());
+
+      allow update: if false;
+      allow delete: if isValidGenericId(messageId) && isAdmin();
+    }
+
+    // 23. Finanças e contabilidade (exclusivo Director/Admin)
+    match /financeEntries/{entryId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidGenericId(entryId) &&
+        isAdmin() &&
+        isValidFinanceEntry(incoming(), entryId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(entryId) &&
+        isAdmin() &&
+        isValidFinanceEntry(incoming(), entryId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidGenericId(entryId) && isAdmin();
+    }
+
+    // 24. Projectos empresariais
+    match /companyProjects/{projectId} {
+      allow get: if isValidGenericId(projectId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().managerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.managerUid == request.auth.uid);
+
+      allow create: if isValidGenericId(projectId) &&
+        isAdmin() &&
+        isValidCompanyProject(incoming(), projectId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(projectId) &&
+        isAdmin() &&
+        isValidCompanyProject(incoming(), projectId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidGenericId(projectId) && isAdmin();
+    }
+
+    // 25. Catálogo comercial, stock, fornecedores e campanhas
+    match /companyInventory/{itemId} {
+      allow get: if isValidGenericId(itemId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin();
+
+      allow create, update: if isValidGenericId(itemId) &&
+        isAdmin() &&
+        isValidCompanyInventoryItem(incoming(), itemId) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidGenericId(itemId) && isAdmin();
+    }
+
+    // 26. Configurações institucionais
+    match /companySettings/{settingId} {
+      allow get: if isValidGenericId(settingId) && (isAdmin() || (isVerifiedUser() && settingId == 'general'));
+      allow list: if isAdmin();
+
+      allow create, update: if isValidGenericId(settingId) &&
+        isAdmin() &&
+        isValidCompanySetting(incoming(), settingId) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // 27. Registos de auditoria (imutáveis)
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidGenericId(logId) &&
+        isVerifiedUser() &&
+        isValidAuditLog(incoming(), logId) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // 28. Feedback público (sem PII) de visitantes nos projectos em desenvolvimento
+    function isValidTranslationMap(t) {
+      return t is map &&
+        t.keys().hasAll(['pt', 'en', 'fr', 'sw', 'ar']) &&
+        t.keys().hasOnly(['pt', 'en', 'fr', 'sw', 'ar']) &&
+        t.pt is string && t.pt.size() <= 1500 &&
+        t.en is string && t.en.size() <= 1500 &&
+        t.fr is string && t.fr.size() <= 1500 &&
+        t.sw is string && t.sw.size() <= 1500 &&
+        t.ar is string && t.ar.size() <= 1500;
+    }
+
+    function isValidProjectFeedback(data, feedbackId) {
+      return data.keys().hasAll([
+          'feedbackId', 'projectId', 'visitorName', 'rating',
+          'category', 'message', 'ownerUid', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'feedbackId', 'projectId', 'visitorName', 'rating',
+          'category', 'message', 'ownerUid', 'createdAt', 'translations'
+        ]) &&
+        data.feedbackId == feedbackId &&
+        isValidGenericId(data.feedbackId) &&
+        data.projectId in ['loja-online', 'sistema-escolar', 'sigep', 'mocambola'] &&
+        data.visitorName is string && data.visitorName.size() >= 2 && data.visitorName.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.category in ['Elogio', 'Sugestão', 'Design', 'Erro / Bug', 'Dúvida'] &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        (!('translations' in data.keys()) || isValidTranslationMap(data.translations));
+    }
+
+    match /projectFeedbacks/{feedbackId} {
+      allow get: if isValidGenericId(feedbackId);
+      allow list: if true;
+
+      allow create: if isValidGenericId(feedbackId) &&
+        isValidProjectFeedback(incoming(), feedbackId) &&
+        incoming().createdAt == request.time &&
+        (
+          (!isSignedIn() && incoming().ownerUid == '') ||
+          (isSignedIn() && incoming().ownerUid == request.auth.uid)
+        );
+
+      allow update: if false;
+      allow delete: if isValidGenericId(feedbackId) && isAdmin();
+    }
+
+    // 29. Contas privadas de clientes registados no portal
+    function isValidClientAccount(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'phone', 'company',
+          'city', 'accountType', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'company',
+          'city', 'accountType', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == uid &&
+        isValidGenericId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.company is string && data.company.size() <= 120 &&
+        data.city is string && data.city.size() <= 100 &&
+        data.accountType in ['Particular', 'Empresa', 'Instituição'] &&
+        data.preferredLanguage in ['pt', 'en', 'fr', 'sw', 'ar'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /clientAccounts/{uid} {
+      allow get: if isValidGenericId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+
+      allow create: if isValidGenericId(uid) &&
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        isValidClientAccount(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidGenericId(uid) &&
+        isValidClientAccount(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+
+      allow delete: if isValidGenericId(uid) && isAdmin();
+    }
+  }
+}
