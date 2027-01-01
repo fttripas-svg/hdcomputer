@@ -1039,11 +1039,14 @@ service cloud.firestore {
           'performanceNotes', 'promotionHistory', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'employeeId', 'authUid', 'fullName', 'email', 'phone', 'roleTitle',
-          'department', 'shiftSchedule', 'baseSalary', 'benefits', 'contractType',
-          'contractEndDate', 'status', 'responsibilities', 'canViewPayroll',
-          'canApproveQuotes', 'canManageFinance', 'performanceScore',
-          'performanceNotes', 'promotionHistory', 'createdAt', 'updatedAt'
+          'employeeId', 'authUid', 'fullName', 'email', 'phone',
+          'documentNumber', 'hireDate', 'address', 'emergencyContact',
+          'functionArea', 'roleTitle', 'department', 'shiftSchedule',
+          'baseSalary', 'benefits', 'contractType', 'contractEndDate',
+          'status', 'responsibilities', 'canViewPayroll', 'canApproveQuotes',
+          'canManageFinance', 'canManageStore', 'canManageWorkshop',
+          'canManageMarketing', 'performanceScore', 'performanceNotes',
+          'promotionHistory', 'createdAt', 'updatedAt'
         ]) &&
         data.employeeId == employeeId &&
         isValidGenericId(data.employeeId) &&
@@ -1051,6 +1054,11 @@ service cloud.firestore {
         data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
         data.phone is string && data.phone.size() <= 40 &&
+        (!('documentNumber' in data) || (data.documentNumber is string && data.documentNumber.size() <= 60)) &&
+        (!('hireDate' in data) || (data.hireDate is string && data.hireDate.size() <= 20)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+        (!('emergencyContact' in data) || (data.emergencyContact is string && data.emergencyContact.size() <= 120)) &&
+        (!('functionArea' in data) || (data.functionArea is string && data.functionArea.size() <= 100)) &&
         data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 100 &&
         isValidDepartment(data.department) &&
         data.shiftSchedule is string && data.shiftSchedule.size() <= 120 &&
@@ -1063,6 +1071,9 @@ service cloud.firestore {
         data.canViewPayroll is bool &&
         data.canApproveQuotes is bool &&
         data.canManageFinance is bool &&
+        (!('canManageStore' in data) || data.canManageStore is bool) &&
+        (!('canManageWorkshop' in data) || data.canManageWorkshop is bool) &&
+        (!('canManageMarketing' in data) || data.canManageMarketing is bool) &&
         (data.performanceScore is int || data.performanceScore is float) && data.performanceScore >= 0 && data.performanceScore <= 5 &&
         data.performanceNotes is string && data.performanceNotes.size() <= 1000 &&
         data.promotionHistory is string && data.promotionHistory.size() <= 1000 &&
@@ -1075,12 +1086,13 @@ service cloud.firestore {
           'employeeId', 'authUid', 'fullName', 'roleTitle', 'department', 'status', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'employeeId', 'authUid', 'fullName', 'roleTitle', 'department', 'status', 'updatedAt'
+          'employeeId', 'authUid', 'fullName', 'functionArea', 'roleTitle', 'department', 'status', 'updatedAt'
         ]) &&
         data.employeeId == employeeId &&
         isValidGenericId(data.employeeId) &&
         data.authUid is string && data.authUid.size() <= 128 &&
         data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        (!('functionArea' in data) || (data.functionArea is string && data.functionArea.size() <= 100)) &&
         data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 100 &&
         isValidDepartment(data.department) &&
         data.status in ['Activo', 'Inactivo'] &&

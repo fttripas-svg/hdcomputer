@@ -185,12 +185,208 @@ export const DEPARTMENT_CAPABILITIES: Record<
   },
 };
 
+export interface EmployeeFunctionPreset {
+  id: string;
+  label: string;
+  department: DepartmentName;
+  defaultRoleTitle: string;
+  summary: string;
+  defaultResponsibilities: string;
+  targetPage: string;
+  targetLabel: string;
+  defaults: {
+    canManageMarketing: boolean;
+    canManageStore: boolean;
+    canManageWorkshop: boolean;
+    canApproveQuotes: boolean;
+    canManageFinance: boolean;
+  };
+}
+
+export const EMPLOYEE_FUNCTION_PRESETS: EmployeeFunctionPreset[] = [
+  {
+    id: 'imagem-publicidade',
+    label: 'Imagem e Publicidade',
+    department: 'Marketing',
+    defaultRoleTitle: 'Gestor de Imagem e Publicidade',
+    summary: 'Criação de campanhas, panfletos, gestão de destaques, imagem institucional e redes sociais.',
+    defaultResponsibilities: 'Produzir artes e campanhas publicitárias, gerir destaques do site e promover serviços e produtos HD Computer.',
+    targetPage: 'destaques',
+    targetLabel: 'Executar Destaques & Publicidade',
+    defaults: {
+      canManageMarketing: true,
+      canManageStore: false,
+      canManageWorkshop: false,
+      canApproveQuotes: false,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'vendas-loja',
+    label: 'Vendas e Atendimento Comercial',
+    department: 'Loja',
+    defaultRoleTitle: 'Consultor de Vendas & Loja',
+    summary: 'Gestão de loja online e física, stock, atendimento ao cliente, cotações e encomendas.',
+    defaultResponsibilities: 'Registar vendas, controlar encomendas e stock da loja (novos e usados) e apoiar clientes na compra.',
+    targetPage: 'loja',
+    targetLabel: 'Executar Vendas & Loja',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: true,
+      canManageWorkshop: false,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'tecnico-oficina',
+    label: 'Técnico de Oficina e Hardware',
+    department: 'Oficina',
+    defaultRoleTitle: 'Técnico de Oficina e Reparação',
+    summary: 'Diagnóstico de bancada, reparação de portáteis e desktops, peças e testes de qualidade.',
+    defaultResponsibilities: 'Executar diagnósticos técnicos, reparações de hardware/software, controlo de peças e ordens de serviço da oficina.',
+    targetPage: 'oficina-reparacao',
+    targetLabel: 'Executar Oficina Técnica',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: false,
+      canManageWorkshop: true,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'tecnico-servicos-ti',
+    label: 'Técnico de Serviços Informáticos e Redes',
+    department: 'Serviços Informáticos',
+    defaultRoleTitle: 'Técnico de Redes e Suporte TI',
+    summary: 'Redes estruturadas, servidores, CCTV, suporte técnico presencial e atendimento de ordens TI.',
+    defaultResponsibilities: 'Executar instalações de redes e servidores, responder a documentos/anexos de clientes e prestar assistência técnica.',
+    targetPage: 'servicos-informaticos',
+    targetLabel: 'Executar Serviços Informáticos',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: false,
+      canManageWorkshop: true,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'montagem-pcs',
+    label: 'Técnico de Montagem de PCs',
+    department: 'Montagem de PCs',
+    defaultRoleTitle: 'Especialista em Montagem de PCs',
+    summary: 'Configuração de PCs à medida, estações de trabalho, upgrades e compatibilidade de componentes.',
+    defaultResponsibilities: 'Aprovar configurações de PCs personalizados, montar equipamentos e efectuar testes de desempenho.',
+    targetPage: 'montagem-pcs',
+    targetLabel: 'Executar Montagem de PCs',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: true,
+      canManageWorkshop: true,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'consultor-ti',
+    label: 'Consultor de TI e Segurança',
+    department: 'Consultoria TI',
+    defaultRoleTitle: 'Consultor de TI e Auditoria',
+    summary: 'Análise estratégica, cibersegurança, cloud computing, auditoria informática e propostas.',
+    defaultResponsibilities: 'Analisar pedidos de consultoria TI, emitir pareceres técnicos e responder aos clientes.',
+    targetPage: 'consultoria-ti',
+    targetLabel: 'Executar Consultoria TI',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: false,
+      canManageWorkshop: false,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'projetos-web',
+    label: 'Programador / Projectos Web',
+    department: 'Projetos Web',
+    defaultRoleTitle: 'Desenvolvedor Web & Sistemas',
+    summary: 'Desenvolvimento de plataformas web, SIGEP, Moçambola, lojas online e sistemas escolares.',
+    defaultResponsibilities: 'Desenvolver e manter portais web institucionais, sistemas à medida e acompanhar feedbacks técnicos.',
+    targetPage: 'projetos-web',
+    targetLabel: 'Executar Projectos Web',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: false,
+      canManageWorkshop: false,
+      canApproveQuotes: false,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'importacao-exportacao',
+    label: 'Gestor de Importação e Exportação',
+    department: 'Importação e Exportação',
+    defaultRoleTitle: 'Gestor de Importação & Logística',
+    summary: 'Cotações internacionais, aprovisionamento técnico, desembaraço e entregas empresariais.',
+    defaultResponsibilities: 'Coordenar importações de equipamentos TI, encomendas especiais e entregas.',
+    targetPage: 'importacao-exportacao',
+    targetLabel: 'Executar Importação & Exportação',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: true,
+      canManageWorkshop: false,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'administracao-rh',
+    label: 'Administração e Recursos Humanos',
+    department: 'Administração',
+    defaultRoleTitle: 'Assistente Administrativo & RH',
+    summary: 'Coordenação interna, assiduidade, férias, atendimento institucional e expediente.',
+    defaultResponsibilities: 'Gerir atendimento geral, documentação de colaboradores, assiduidade e tarefas administrativas.',
+    targetPage: 'painel-director',
+    targetLabel: 'Executar Gestão & RH',
+    defaults: {
+      canManageMarketing: true,
+      canManageStore: true,
+      canManageWorkshop: false,
+      canApproveQuotes: true,
+      canManageFinance: false,
+    },
+  },
+  {
+    id: 'financeiro',
+    label: 'Gestor Financeiro e Facturação',
+    department: 'Financeiro',
+    defaultRoleTitle: 'Técnico Financeiro e Contabilidade',
+    summary: 'Controlo de receitas, despesas, recibos salariais, pagamentos de serviços e contas a receber.',
+    defaultResponsibilities: 'Registar pagamentos, emitir recibos, acompanhar orçamentos aprovados e conciliação financeira.',
+    targetPage: 'painel-director',
+    targetLabel: 'Executar Módulo Financeiro',
+    defaults: {
+      canManageMarketing: false,
+      canManageStore: true,
+      canManageWorkshop: false,
+      canApproveQuotes: true,
+      canManageFinance: true,
+    },
+  },
+];
+
 export interface EmployeeRecord {
   employeeId: string;
   authUid: string;
   fullName: string;
   email: string;
   phone: string;
+  documentNumber: string;
+  hireDate: string;
+  address: string;
+  emergencyContact: string;
+  functionArea: string;
   roleTitle: string;
   department: DepartmentName;
   shiftSchedule: string;
@@ -203,6 +399,9 @@ export interface EmployeeRecord {
   canViewPayroll: boolean;
   canApproveQuotes: boolean;
   canManageFinance: boolean;
+  canManageStore: boolean;
+  canManageWorkshop: boolean;
+  canManageMarketing: boolean;
   performanceScore: number;
   performanceNotes: string;
   promotionHistory: string;
@@ -214,6 +413,7 @@ export interface EmployeeDirectoryEntry {
   employeeId: string;
   authUid: string;
   fullName: string;
+  functionArea: string;
   roleTitle: string;
   department: DepartmentName;
   status: EmployeeStatus;
@@ -429,13 +629,19 @@ function sortByDateDesc<T extends { createdAt?: Date | null; updatedAt?: Date | 
 }
 
 function mapEmployee(data: Record<string, unknown>, id: string): EmployeeRecord {
+  const roleTitle = String(data.roleTitle ?? '');
   return {
     employeeId: String(data.employeeId ?? id),
     authUid: String(data.authUid ?? ''),
     fullName: String(data.fullName ?? ''),
     email: String(data.email ?? ''),
     phone: String(data.phone ?? ''),
-    roleTitle: String(data.roleTitle ?? ''),
+    documentNumber: String(data.documentNumber ?? ''),
+    hireDate: String(data.hireDate ?? ''),
+    address: String(data.address ?? ''),
+    emergencyContact: String(data.emergencyContact ?? ''),
+    functionArea: String(data.functionArea ?? roleTitle),
+    roleTitle,
     department: (DEPARTMENTS.includes(data.department as DepartmentName)
       ? data.department
       : 'Administração') as DepartmentName,
@@ -451,6 +657,9 @@ function mapEmployee(data: Record<string, unknown>, id: string): EmployeeRecord 
     canViewPayroll: Boolean(data.canViewPayroll),
     canApproveQuotes: Boolean(data.canApproveQuotes),
     canManageFinance: Boolean(data.canManageFinance),
+    canManageStore: Boolean(data.canManageStore),
+    canManageWorkshop: Boolean(data.canManageWorkshop),
+    canManageMarketing: Boolean(data.canManageMarketing),
     performanceScore: Number(data.performanceScore ?? 0),
     performanceNotes: String(data.performanceNotes ?? ''),
     promotionHistory: String(data.promotionHistory ?? ''),
@@ -460,11 +669,13 @@ function mapEmployee(data: Record<string, unknown>, id: string): EmployeeRecord 
 }
 
 function mapDirectory(data: Record<string, unknown>, id: string): EmployeeDirectoryEntry {
+  const roleTitle = String(data.roleTitle ?? '');
   return {
     employeeId: String(data.employeeId ?? id),
     authUid: String(data.authUid ?? ''),
     fullName: String(data.fullName ?? ''),
-    roleTitle: String(data.roleTitle ?? ''),
+    functionArea: String(data.functionArea ?? roleTitle),
+    roleTitle,
     department: (DEPARTMENTS.includes(data.department as DepartmentName)
       ? data.department
       : 'Administração') as DepartmentName,
@@ -777,6 +988,11 @@ export interface SaveEmployeeInput {
   fullName: string;
   email: string;
   phone: string;
+  documentNumber?: string;
+  hireDate?: string;
+  address?: string;
+  emergencyContact?: string;
+  functionArea?: string;
   roleTitle: string;
   department: DepartmentName;
   shiftSchedule: string;
@@ -789,6 +1005,9 @@ export interface SaveEmployeeInput {
   canViewPayroll: boolean;
   canApproveQuotes: boolean;
   canManageFinance: boolean;
+  canManageStore?: boolean;
+  canManageWorkshop?: boolean;
+  canManageMarketing?: boolean;
   performanceScore: number;
   performanceNotes: string;
   promotionHistory: string;
@@ -809,6 +1028,7 @@ export async function saveEmployeeAdmin(
   const fullName = cleanStr(input.fullName, 120);
   const email = cleanStr(input.email, 160);
   const roleTitle = cleanStr(input.roleTitle, 100);
+  const functionArea = cleanStr(input.functionArea || roleTitle, 100);
   if (fullName.length < 2) throw new Error('Nome do funcionário deve ter pelo menos 2 caracteres.');
   if (email.length < 5) throw new Error('Introduza um e-mail válido.');
   if (roleTitle.length < 2) throw new Error('Informe o cargo do funcionário.');
@@ -823,6 +1043,11 @@ export async function saveEmployeeAdmin(
     fullName,
     email,
     phone: cleanStr(input.phone, 40),
+    documentNumber: cleanStr(input.documentNumber ?? '', 60),
+    hireDate: cleanStr(input.hireDate ?? '', 20),
+    address: cleanStr(input.address ?? '', 200),
+    emergencyContact: cleanStr(input.emergencyContact ?? '', 120),
+    functionArea,
     roleTitle,
     department: input.department,
     shiftSchedule: cleanStr(input.shiftSchedule, 120),
@@ -835,6 +1060,9 @@ export async function saveEmployeeAdmin(
     canViewPayroll: Boolean(input.canViewPayroll),
     canApproveQuotes: Boolean(input.canApproveQuotes),
     canManageFinance: Boolean(input.canManageFinance),
+    canManageStore: Boolean(input.canManageStore),
+    canManageWorkshop: Boolean(input.canManageWorkshop),
+    canManageMarketing: Boolean(input.canManageMarketing),
     performanceScore: cleanNum(input.performanceScore, 0, 5),
     performanceNotes: cleanStr(input.performanceNotes, 1000),
     promotionHistory: cleanStr(input.promotionHistory, 1000),
@@ -851,6 +1079,7 @@ export async function saveEmployeeAdmin(
     employeeId,
     authUid: cleanStr(input.authUid, 128),
     fullName,
+    functionArea,
     roleTitle,
     department: input.department,
     status: input.status,

@@ -102,6 +102,7 @@ export async function forceSignOut(): Promise<void> {
 
 export const ADMIN_BOOTSTRAP_EMAIL = 'fttripas@gmail.com';
 export const FIREBASE_AUTH_PROVIDERS_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/providers`;
+export const FIREBASE_AUTH_SETTINGS_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
 
 export function getFirebaseAuthErrorMessage(error: unknown): string {
   const code =
@@ -137,7 +138,7 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
     case 'auth/cancelled-popup-request':
       return 'Já existe uma janela de autenticação aberta. Feche-a e tente novamente.';
     case 'auth/unauthorized-domain':
-      return `O domínio actual (${typeof window !== 'undefined' ? window.location.hostname : ''}) não está autorizado no Firebase Authentication.`;
+      return `O domínio actual (${typeof window !== 'undefined' ? window.location.hostname : ''}) ainda não está autorizado no Firebase Authentication. Adicione-o na Consola Firebase em Authentication → Settings → Authorized domains.`;
     case 'auth/network-request-failed':
       return 'Falha de rede ao contactar os serviços de autenticação da Google. Verifique a sua ligação à internet.';
     case 'auth/web-storage-unsupported':

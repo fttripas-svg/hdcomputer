@@ -20,6 +20,7 @@ import {
   Mail,
   MessageSquare,
   Phone,
+  Play,
   Plus,
   RefreshCw,
   Send,
@@ -33,6 +34,7 @@ import {
   clockOutRecord,
   DEPARTMENT_CAPABILITIES,
   DEPARTMENTS,
+  EMPLOYEE_FUNCTION_PRESETS,
   getCompanySettings,
   getMyEmployeeProfile,
   getTodayDateKey,
@@ -71,6 +73,7 @@ import {
   type QuoteStatus,
   type TaskStatus,
 } from '../lib/companyManagementService';
+import { checkIsAdminUser } from '../lib/consultancyService';
 import { IMAGES } from '../data/siteData';
 import { auth, forceSignOut, getFirebaseAuthErrorMessage } from '../lib/firebase';
 import { PortalAuthCard } from './PortalAuthCard';
@@ -123,6 +126,7 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
   const [successMsg, setSuccessMsg] = useState('');
   const [copiedUid, setCopiedUid] = useState(false);
   const [sendingVerify, setSendingVerify] = useState(false);
+  const [isAdminUser, setIsAdminUser] = useState(false);
 
   const [profile, setProfile] = useState<EmployeeRecord | null>(null);
   const [directory, setDirectory] = useState<EmployeeDirectoryEntry[]>([]);
@@ -193,10 +197,12 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
     setLoading(true);
     setErrorMsg('');
     try {
+      const adminFlag = await checkIsAdminUser().catch(() => false);
+      setIsAdminUser(adminFlag);
       const [emp, dir, myTasks, myAtt, myLeaves, myClients, myMsgs, myProjects, cfg] =
         await Promise.all([
           getMyEmployeeProfile().catch(() => null),
-          listEmployeeDirectory(false).catch(() => []),
+          listEmployeeDirectory(adminFlag).catch(() => []),
           listMyTasks().catch(() => []),
           listMyAttendance().catch(() => []),
           listMyLeaveRequests().catch(() => []),
@@ -232,6 +238,7 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
       if (nextUser && nextUser.emailVerified) {
         void loadWorkspace();
       } else {
+        setIsAdminUser(false);
         setProfile(null);
         setTasks([]);
         setAttendance([]);
@@ -268,6 +275,29 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
     profile?.fullName || user?.displayName || user?.email || 'Funcionário';
 
   const departmentInfo = DEPARTMENT_CAPABILITIES[effectiveDepartment];
+
+  const executablePresets = useMemo(() => {
+    if (isAdminUser) return EMPLOYEE_FUNCTION_PRESETS;
+    if (!profile) return [];
+    return EMPLOYEE_FUNCTION_PRESETS.filter((preset) => {
+      if (
+        (profile.functionArea || '').toLowerCase() === preset.label.toLowerCase() ||
+        profile.department === preset.department
+      ) {
+        return true;
+      }
+      if (preset.id === 'imagem-publicidade' && profile.canManageMarketing) return true;
+      if (preset.id === 'vendas-loja' && profile.canManageStore) return true;
+      if (
+        (preset.id === 'tecnico-oficina' || preset.id === 'tecnico-servicos-ti') &&
+        profile.canManageWorkshop
+      ) {
+        return true;
+      }
+      if (preset.id === 'financeiro' && profile.canManageFinance) return true;
+      return false;
+    });
+  }, [isAdminUser, profile]);
 
   const announcements = useMemo(
     () => messages.filter((m) => m.kind === 'comunicado'),
@@ -577,13 +607,25 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
               </h1>
               <p className="text-xs text-slate-200/90">
                 {profile
-                  ? `${profile.roleTitle} · Departamento: ${profile.department} · Horário: ${profile.shiftSchedule || 'Por definir'}`
-                  : `Conta: ${user.email} · Perfil ainda não vinculado pela Direcção`}
+                  ? `${profile.functionArea || profile.roleTitle} (${profile.roleTitle}) · Departamento: ${profile.department} · Horário: ${profile.shiftSchedule || 'Por definir'}`
+                  : isAdminUser
+                    ? `Perfil Administrador Activo (${user.email}) · Acesso completo para executar todas as funções`
+                    : `Conta: ${user.email} · Perfil ainda não vinculado pela Direcção`}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {isAdminUser && (
+              <button
+                type="button"
+                onClick={() => onNavigate('painel-admin')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5B922]/60 bg-[#F5B922]/20 px-3 py-2 text-xs font-bold text-[#FFD43B] hover:bg-[#F5B922]/30 cursor-pointer"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Registar Funcionários (Admin)</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('painel-director')}
@@ -655,8 +697,8 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
           </div>
         )}
 
-        {/* Unlinked UID helper banner */}
-        {!profile && !loading && (
+        {/* Unlinked UID helper banner (only for non-admin accounts) */}
+        {!profile && !loading && !isAdminUser && (
           <div className="mb-6 rounded-2xl border border-[#F5B922]/70 bg-amber-50 p-4 text-[#041838]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -742,10 +784,43 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
                     : '--'}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {profile?.department ?? 'Sem departamento vinculado'}
+                  {profile?.functionArea || profile?.department || (isAdminUser ? 'Administrador Global' : 'Sem departamento vinculado')}
                 </p>
               </div>
             </div>
+
+            {executablePresets.length > 0 && (
+              <div className="rounded-2xl border border-[#F5B922]/60 bg-white p-5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#87631B]">
+                      {isAdminUser ? 'Perfil Administrador · Execução de Funções' : 'Minhas Funções Operacionais'}
+                    </p>
+                    <h2 className="text-base font-black text-[#041838]">
+                      {isAdminUser
+                        ? 'Executar qualquer função de colaborador directamente'
+                        : 'Aceder às áreas definidas para a sua função'}
+                    </h2>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  {executablePresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onNavigate(preset.targetPage as PageId)}
+                      className="flex flex-col items-start justify-between rounded-xl border border-slate-200 bg-[#F4F8FD] p-3 text-left transition hover:border-[#041838] hover:bg-white cursor-pointer"
+                    >
+                      <span className="text-xs font-black text-[#041838]">{preset.label}</span>
+                      <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#87631B]">
+                        <Play className="h-3 w-3" />
+                        {preset.targetLabel}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Quick Attendance & Tasks */}
@@ -844,15 +919,33 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
                   <p className="mt-0.5 font-bold text-[#041838]">{profile?.email || user.email}</p>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-bold uppercase text-slate-400">Função Principal</p>
+                  <p className="mt-0.5 font-bold text-[#041838]">
+                    {profile?.functionArea || (isAdminUser ? 'Administrador Geral (Todas as funções)' : 'Por definir pela Direcção')}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
                   <p className="text-[11px] font-bold uppercase text-slate-400">Cargo</p>
                   <p className="mt-0.5 font-bold text-[#041838]">
-                    {profile?.roleTitle || 'Por definir pela Direcção'}
+                    {profile?.roleTitle || (isAdminUser ? 'Administrador' : 'Por definir pela Direcção')}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <p className="text-[11px] font-bold uppercase text-slate-400">Departamento</p>
                   <p className="mt-0.5 font-bold text-[#041838]">
-                    {profile?.department || 'Por vincular'}
+                    {profile?.department || (isAdminUser ? 'Administração' : 'Por vincular')}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-bold uppercase text-slate-400">BI / NUIT</p>
+                  <p className="mt-0.5 font-bold text-[#041838]">
+                    {profile?.documentNumber || '--'}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-bold uppercase text-slate-400">Data de Admissão</p>
+                  <p className="mt-0.5 font-bold text-[#041838]">
+                    {profile?.hireDate || '--'}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
@@ -868,6 +961,18 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
                     {profile?.contractEndDate ? ` (até ${profile.contractEndDate})` : ''}
                   </p>
                 </div>
+                {profile?.address && (
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-[11px] font-bold uppercase text-slate-400">Morada</p>
+                    <p className="mt-0.5 font-bold text-[#041838]">{profile.address}</p>
+                  </div>
+                )}
+                {profile?.emergencyContact && (
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-[11px] font-bold uppercase text-slate-400">Contacto de Emergência</p>
+                    <p className="mt-0.5 font-bold text-[#041838]">{profile.emergencyContact}</p>
+                  </div>
+                )}
               </div>
 
               {profile?.responsibilities && (
@@ -939,9 +1044,12 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <h3 className="text-sm font-black text-[#041838]">Permissões activas</h3>
                 <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
-                  <li>Recibos salariais: <strong>{profile?.canViewPayroll ? 'Autorizado' : 'Restrito'}</strong></li>
-                  <li>Emitir orçamentos: <strong>{profile?.canApproveQuotes ? 'Autorizado' : 'Mediante pedido'}</strong></li>
-                  <li>Operações financeiras: <strong>{profile?.canManageFinance ? 'Autorizado' : 'Restrito'}</strong></li>
+                  <li>Imagem &amp; Publicidade: <strong>{isAdminUser || profile?.canManageMarketing ? 'Autorizado' : 'Restrito'}</strong></li>
+                  <li>Vendas &amp; Loja: <strong>{isAdminUser || profile?.canManageStore ? 'Autorizado' : 'Restrito'}</strong></li>
+                  <li>Técnico / Oficina &amp; TI: <strong>{isAdminUser || profile?.canManageWorkshop ? 'Autorizado' : 'Restrito'}</strong></li>
+                  <li>Recibos salariais: <strong>{isAdminUser || profile?.canViewPayroll ? 'Autorizado' : 'Restrito'}</strong></li>
+                  <li>Emitir orçamentos: <strong>{isAdminUser || profile?.canApproveQuotes ? 'Autorizado' : 'Mediante pedido'}</strong></li>
+                  <li>Operações financeiras: <strong>{isAdminUser || profile?.canManageFinance ? 'Autorizado' : 'Restrito'}</strong></li>
                 </ul>
               </div>
             </div>
@@ -1378,7 +1486,7 @@ export function EmployeePortalPage({ onNavigate }: EmployeePortalPageProps) {
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
 
-              {profile?.canApproveQuotes ? (
+              {isAdminUser || profile?.canApproveQuotes ? (
                 <div className="grid grid-cols-2 gap-2.5">
                   <input
                     type="number"

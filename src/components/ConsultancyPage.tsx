@@ -15,11 +15,13 @@ import {
   Mail,
   MessageCircle,
   Network,
+  Play,
   Search,
   Send,
   Server,
   ShieldCheck,
   TrendingUp,
+  UserPlus,
   Users,
   Wrench,
   X,
@@ -35,6 +37,7 @@ import {
   type ConsultingUrgency,
 } from '../lib/consultancyService';
 import type { PageId } from '../routes';
+import { AdminEmployeeRegistryPanel } from './AdminEmployeeRegistryPanel';
 import { ConsultancyAdminPanel } from './ConsultancyAdminPanel';
 import { SafeImage } from './SafeImage';
 import { ScrollReveal } from './ScrollReveal';
@@ -229,6 +232,9 @@ export function ConsultancyPage({
 }: ConsultancyPageProps) {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState<ConsultancyTab>(initialTab);
+  const [adminSection, setAdminSection] = useState<'consultoria' | 'funcionarios' | 'executar'>(
+    'funcionarios'
+  );
   const [activeCategoryModal, setActiveCategoryModal] =
     useState<ConsultancyServiceCard | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -1200,7 +1206,65 @@ export function ConsultancyPage({
               </button>
             </div>
 
-            <ConsultancyAdminPanel />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-xs">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Opções do Administrador">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminSection === 'funcionarios'}
+                  onClick={() => setAdminSection('funcionarios')}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                    adminSection === 'funcionarios'
+                      ? 'bg-[#0A1628] text-[#F5B922] shadow-sm'
+                      : 'text-slate-600 hover:bg-[#F6F8FB] hover:text-[#0A1628]'
+                  }`}
+                >
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  Registar Funcionário
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminSection === 'executar'}
+                  onClick={() => setAdminSection('executar')}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                    adminSection === 'executar'
+                      ? 'bg-[#0A1628] text-[#F5B922] shadow-sm'
+                      : 'text-slate-600 hover:bg-[#F6F8FB] hover:text-[#0A1628]'
+                  }`}
+                >
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Executar Funções (Perfil Admin)
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminSection === 'consultoria'}
+                  onClick={() => setAdminSection('consultoria')}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                    adminSection === 'consultoria'
+                      ? 'bg-[#0A1628] text-[#F5B922] shadow-sm'
+                      : 'text-slate-600 hover:bg-[#F6F8FB] hover:text-[#0A1628]'
+                  }`}
+                >
+                  <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                  Pedidos de Consultoria TI
+                </button>
+              </div>
+              <span className="px-2 text-xs font-medium text-slate-500">
+                Área Administrativa · Acesso total do administrador
+              </span>
+            </div>
+
+            {adminSection === 'consultoria' ? (
+              <ConsultancyAdminPanel />
+            ) : (
+              <AdminEmployeeRegistryPanel
+                initialSection={adminSection}
+                onNavigate={onNavigate}
+                onOpenConsultancyAdmin={() => setAdminSection('consultoria')}
+              />
+            )}
           </div>
         </section>
         </>

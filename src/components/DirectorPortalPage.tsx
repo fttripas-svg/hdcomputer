@@ -36,10 +36,12 @@ import {
   DEPARTMENTS,
   downloadCsvFile,
   downloadJsonFile,
+  EMPLOYEE_FUNCTION_PRESETS,
   EMPLOYEE_STATUS_OPTIONS,
   FINANCE_KIND_OPTIONS,
   FINANCE_PAYMENT_STATUS_OPTIONS,
   getCompanySettings,
+  getTodayDateKey,
   listAllAttendanceAdmin,
   listAllClientsAdmin,
   listAllLeaveRequestsAdmin,
@@ -189,6 +191,11 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
   const [empName, setEmpName] = useState('');
   const [empEmail, setEmpEmail] = useState('');
   const [empPhone, setEmpPhone] = useState('');
+  const [empDocNum, setEmpDocNum] = useState('');
+  const [empHireDate, setEmpHireDate] = useState(getTodayDateKey());
+  const [empAddress, setEmpAddress] = useState('');
+  const [empEmergency, setEmpEmergency] = useState('');
+  const [empFuncArea, setEmpFuncArea] = useState(EMPLOYEE_FUNCTION_PRESETS[0].label);
   const [empRole, setEmpRole] = useState('');
   const [empDept, setEmpDept] = useState<DepartmentName>('Consultoria TI');
   const [empSchedule, setEmpSchedule] = useState('Seg–Sex · 08:00–17:00');
@@ -201,6 +208,9 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
   const [empPayrollPerm, setEmpPayrollPerm] = useState(true);
   const [empQuotePerm, setEmpQuotePerm] = useState(false);
   const [empFinPerm, setEmpFinPerm] = useState(false);
+  const [empStorePerm, setEmpStorePerm] = useState(false);
+  const [empWorkshopPerm, setEmpWorkshopPerm] = useState(false);
+  const [empMktPerm, setEmpMktPerm] = useState(false);
   const [empScore, setEmpScore] = useState('0');
   const [empPerfNotes, setEmpPerfNotes] = useState('');
   const [empPromoHistory, setEmpPromoHistory] = useState('');
@@ -450,6 +460,11 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
     setEmpName('');
     setEmpEmail('');
     setEmpPhone('');
+    setEmpDocNum('');
+    setEmpHireDate(getTodayDateKey());
+    setEmpAddress('');
+    setEmpEmergency('');
+    setEmpFuncArea(EMPLOYEE_FUNCTION_PRESETS[0].label);
     setEmpRole('');
     setEmpDept('Consultoria TI');
     setEmpSchedule('Seg–Sex · 08:00–17:00');
@@ -462,6 +477,9 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
     setEmpPayrollPerm(true);
     setEmpQuotePerm(false);
     setEmpFinPerm(false);
+    setEmpStorePerm(false);
+    setEmpWorkshopPerm(false);
+    setEmpMktPerm(false);
     setEmpScore('0');
     setEmpPerfNotes('');
     setEmpPromoHistory('');
@@ -477,6 +495,11 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
           fullName: empName,
           email: empEmail,
           phone: empPhone,
+          documentNumber: empDocNum,
+          hireDate: empHireDate,
+          address: empAddress,
+          emergencyContact: empEmergency,
+          functionArea: empFuncArea,
           roleTitle: empRole,
           department: empDept,
           shiftSchedule: empSchedule,
@@ -489,6 +512,9 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
           canViewPayroll: empPayrollPerm,
           canApproveQuotes: empQuotePerm,
           canManageFinance: empFinPerm,
+          canManageStore: empStorePerm,
+          canManageWorkshop: empWorkshopPerm,
+          canManageMarketing: empMktPerm,
           performanceScore: Number(empScore) || 0,
           performanceNotes: empPerfNotes,
           promotionHistory: empPromoHistory,
@@ -1110,9 +1136,44 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
                     <input required type="email" value={empEmail} onChange={(e) => setEmpEmail(e.target.value)} placeholder="E-mail *" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
                     <input value={empPhone} onChange={(e) => setEmpPhone(e.target.value)} placeholder="Telefone" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
                   </div>
-                  <input value={empAuthUid} onChange={(e) => setEmpAuthUid(e.target.value)} placeholder="Firebase Auth UID (para vincular login)" className="w-full rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs font-mono text-white" />
                   <div className="grid grid-cols-2 gap-2">
-                    <input required value={empRole} onChange={(e) => setEmpRole(e.target.value)} placeholder="Cargo *" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
+                    <input value={empDocNum} onChange={(e) => setEmpDocNum(e.target.value)} placeholder="BI / NUIT" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
+                    <input type="date" value={empHireDate} onChange={(e) => setEmpHireDate(e.target.value)} title="Data de admissão" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input value={empAddress} onChange={(e) => setEmpAddress(e.target.value)} placeholder="Morada / Residência" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
+                    <input value={empEmergency} onChange={(e) => setEmpEmergency(e.target.value)} placeholder="Contacto de emergência" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
+                  </div>
+                  <input value={empAuthUid} onChange={(e) => setEmpAuthUid(e.target.value)} placeholder="Firebase Auth UID (para vincular login)" className="w-full rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs font-mono text-white" />
+                  <select
+                    value={EMPLOYEE_FUNCTION_PRESETS.some((p) => p.label === empFuncArea) ? empFuncArea : ''}
+                    onChange={(e) => {
+                      const label = e.target.value;
+                      if (!label) return;
+                      setEmpFuncArea(label);
+                      const preset = EMPLOYEE_FUNCTION_PRESETS.find((p) => p.label === label);
+                      if (preset) {
+                        setEmpDept(preset.department);
+                        if (!editingEmp || !empRole.trim()) setEmpRole(preset.defaultRoleTitle);
+                        if (!editingEmp || !empResp.trim()) setEmpResp(preset.defaultResponsibilities);
+                        setEmpMktPerm(preset.defaults.canManageMarketing);
+                        setEmpStorePerm(preset.defaults.canManageStore);
+                        setEmpWorkshopPerm(preset.defaults.canManageWorkshop);
+                        setEmpQuotePerm(preset.defaults.canApproveQuotes);
+                        setEmpFinPerm(preset.defaults.canManageFinance);
+                      }
+                    }}
+                    className="w-full rounded-xl border border-[#F5B922]/40 bg-[#041838] px-3 py-2 text-xs font-semibold text-[#F5B922]"
+                  >
+                    <option value="">Definir função principal (preset)...</option>
+                    {EMPLOYEE_FUNCTION_PRESETS.map((p) => (
+                      <option key={p.id} value={p.label}>
+                        Função: {p.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input required value={empRole} onChange={(e) => setEmpRole(e.target.value)} placeholder="Cargo específico *" className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
                     <select value={empDept} onChange={(e) => setEmpDept(e.target.value as DepartmentName)} className="rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white">
                       {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                     </select>
@@ -1132,7 +1193,19 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
                   </div>
                   <input value={empBenefits} onChange={(e) => setEmpBenefits(e.target.value)} placeholder="Benefícios (subsídios, seguro...)" className="w-full rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
                   <textarea rows={2} value={empResp} onChange={(e) => setEmpResp(e.target.value)} placeholder="Responsabilidades" className="w-full rounded-xl border border-white/15 bg-[#041838] px-3 py-2 text-xs text-white" />
-                  <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3">
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={empMktPerm} onChange={(e) => setEmpMktPerm(e.target.checked)} />
+                      <span>Publicidade</span>
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={empStorePerm} onChange={(e) => setEmpStorePerm(e.target.checked)} />
+                      <span>Vendas / Loja</span>
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={empWorkshopPerm} onChange={(e) => setEmpWorkshopPerm(e.target.checked)} />
+                      <span>Técnico / Oficina</span>
+                    </label>
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" checked={empPayrollPerm} onChange={(e) => setEmpPayrollPerm(e.target.checked)} />
                       <span>Ver recibos</span>
@@ -1167,12 +1240,20 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
                         <div key={emp.employeeId} className="rounded-xl border border-white/10 bg-[#041838] p-3.5 text-xs">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
-                              <p className="text-sm font-bold text-white">{emp.fullName}</p>
+                              <p className="text-sm font-bold text-white">
+                                {emp.fullName}
+                                {emp.functionArea && (
+                                  <span className="ml-2 rounded bg-[#F5B922]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#F5B922]">
+                                    {emp.functionArea}
+                                  </span>
+                                )}
+                              </p>
                               <p className="text-slate-300">
                                 {emp.roleTitle} · {emp.department} · {emp.contractType}
                               </p>
                               <p className="mt-0.5 text-slate-400">
-                                {emp.email} · Salário: {formatMT(emp.baseSalary)} · Nota: {emp.performanceScore}/5
+                                {emp.email}
+                                {emp.documentNumber ? ` · BI/NUIT: ${emp.documentNumber}` : ''} · Salário: {formatMT(emp.baseSalary)} · Nota: {emp.performanceScore}/5
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5">
@@ -1187,6 +1268,11 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
                                   setEmpName(emp.fullName);
                                   setEmpEmail(emp.email);
                                   setEmpPhone(emp.phone);
+                                  setEmpDocNum(emp.documentNumber);
+                                  setEmpHireDate(emp.hireDate);
+                                  setEmpAddress(emp.address);
+                                  setEmpEmergency(emp.emergencyContact);
+                                  setEmpFuncArea(emp.functionArea || emp.roleTitle);
                                   setEmpRole(emp.roleTitle);
                                   setEmpDept(emp.department);
                                   setEmpSchedule(emp.shiftSchedule);
@@ -1199,6 +1285,9 @@ export function DirectorPortalPage({ onNavigate }: DirectorPortalPageProps) {
                                   setEmpPayrollPerm(emp.canViewPayroll);
                                   setEmpQuotePerm(emp.canApproveQuotes);
                                   setEmpFinPerm(emp.canManageFinance);
+                                  setEmpStorePerm(emp.canManageStore);
+                                  setEmpWorkshopPerm(emp.canManageWorkshop);
+                                  setEmpMktPerm(emp.canManageMarketing);
                                   setEmpScore(String(emp.performanceScore));
                                   setEmpPerfNotes(emp.performanceNotes);
                                   setEmpPromoHistory(emp.promotionHistory);
