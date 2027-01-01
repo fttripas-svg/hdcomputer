@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   auth,
+  FIREBASE_AUTH_PROVIDERS_URL,
   getFirebaseAuthErrorMessage,
   signInWithFreshGooglePopup,
 } from '../lib/firebase';
@@ -136,9 +137,22 @@ export function PortalAuthCard({
 
       <div className="p-6">
         {errorMsg && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-            <span>{errorMsg}</span>
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <span>{errorMsg}</span>
+            </div>
+            {errorMsg.includes('Consola Firebase') && (
+              <a
+                href={FIREBASE_AUTH_PROVIDERS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#87631B] underline underline-offset-2 hover:text-[#041838]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Activar E-mail/Palavra-passe no Firebase Console
+              </a>
+            )}
           </div>
         )}
 
@@ -149,85 +163,83 @@ export function PortalAuthCard({
           </div>
         )}
 
-        <form onSubmit={handleEmailSignIn} autoComplete="off" className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#041838]">
-              E-mail institucional
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={emailPlaceholder}
-                autoComplete="off"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-[#041838] focus:border-[#0A2F6E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A2F6E]/15"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-bold text-[#041838]">Palavra-passe</label>
-              <button
-                type="button"
-                disabled={resetting}
-                onClick={handlePasswordReset}
-                className="text-[11px] font-semibold text-[#0A2F6E] hover:underline disabled:opacity-50 cursor-pointer"
-              >
-                {resetting ? 'A enviar...' : 'Esqueci a palavra-passe'}
-              </button>
-            </div>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-10 text-sm text-[#041838] focus:border-[#0A2F6E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A2F6E]/15"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#041838] cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={signingIn}
-            className="w-full rounded-xl bg-gradient-to-b from-[#0A3882] to-[#041838] px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
-          >
-            {signingIn ? 'A autenticar...' : 'Entrar com E-mail'}
-          </button>
-        </form>
-
-        <div className="my-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            ou
-          </span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
         <button
           type="button"
           onClick={handleGoogleSignIn}
           disabled={signingIn}
-          className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-[#041838] shadow-xs transition hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-[#0A3882] to-[#041838] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
         >
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F5B922] text-[11px] font-black text-[#041838]">
             G
           </span>
-          <span>Continuar com Google</span>
+          <span>{signingIn ? 'A autenticar...' : 'Continuar com Google'}</span>
         </button>
+
+        <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <summary className="cursor-pointer select-none text-center text-xs font-semibold text-slate-600 hover:text-[#041838]">
+            Ou entrar com e-mail e palavra-passe
+          </summary>
+
+          <form onSubmit={handleEmailSignIn} autoComplete="off" className="mt-4 space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#041838]">
+                E-mail institucional
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={emailPlaceholder}
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-[#041838] focus:border-[#0A2F6E] focus:outline-none focus:ring-2 focus:ring-[#0A2F6E]/15"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-bold text-[#041838]">Palavra-passe</label>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={handlePasswordReset}
+                  className="text-[11px] font-semibold text-[#0A2F6E] hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {resetting ? 'A enviar...' : 'Esqueci a palavra-passe'}
+                </button>
+              </div>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm text-[#041838] focus:border-[#0A2F6E] focus:outline-none focus:ring-2 focus:ring-[#0A2F6E]/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#041838] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-[#041838] shadow-xs transition hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+            >
+              {signingIn ? 'A autenticar...' : 'Entrar com E-mail'}
+            </button>
+          </form>
+        </details>
 
         {helperNote && (
           <p className="mt-4 rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">

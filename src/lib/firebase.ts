@@ -101,6 +101,7 @@ export async function forceSignOut(): Promise<void> {
 }
 
 export const ADMIN_BOOTSTRAP_EMAIL = 'fttripas@gmail.com';
+export const FIREBASE_AUTH_PROVIDERS_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/providers`;
 
 export function getFirebaseAuthErrorMessage(error: unknown): string {
   const code =
@@ -113,7 +114,7 @@ export function getFirebaseAuthErrorMessage(error: unknown): string {
     code === 'auth/operation-not-allowed' ||
     rawMessage.includes('PASSWORD_LOGIN_DISABLED')
   ) {
-    return 'O início de sessão por e-mail e palavra-passe ainda não está activado no Firebase Console (Authentication → Sign-in method → Email/Password). Active esse método na consola Firebase ou inicie sessão com Google.';
+    return 'O início de sessão por e-mail e palavra-passe não está activado neste projecto Firebase. Utilize o botão «Continuar com Google» acima ou active «Email/Password» na Consola Firebase (Authentication → Sign-in method).';
   }
 
   switch (code) {

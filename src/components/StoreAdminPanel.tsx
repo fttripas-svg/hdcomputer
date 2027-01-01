@@ -149,8 +149,11 @@ export function StoreAdminPanel() {
         setPasskeyInput('');
       }
     } catch (err) {
-      console.error(err);
-      setAuthError('Falha ao autenticar com a conta Google.');
+      setAuthError(
+        err && typeof err === 'object' && 'code' in err
+          ? `Falha ao autenticar com Google (${String((err as { code?: unknown }).code)}).`
+          : 'Falha ao autenticar com a conta Google.'
+      );
     } finally {
       setSigningIn(false);
     }

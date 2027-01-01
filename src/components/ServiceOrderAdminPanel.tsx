@@ -44,6 +44,7 @@ import { checkIsAdminUser } from '../lib/consultancyService';
 import {
   ADMIN_BOOTSTRAP_EMAIL,
   auth,
+  FIREBASE_AUTH_PROVIDERS_URL,
   forceSignOut,
   getFirebaseAuthErrorMessage,
   signInWithFreshGooglePopup,
@@ -310,7 +311,6 @@ export function ServiceOrderAdminPanel() {
         }
       }
     } catch (error) {
-      console.error('Email Sign-In error (ServiceOrderAdminPanel):', error);
       setAuthError(getFirebaseAuthErrorMessage(error));
     } finally {
       setSigningIn(false);
@@ -372,7 +372,6 @@ export function ServiceOrderAdminPanel() {
         }
       }
     } catch (error) {
-      console.error('Google Sign-In error (ServiceOrderAdminPanel):', error);
       setAuthError(getFirebaseAuthErrorMessage(error));
     } finally {
       setSigningIn(false);
@@ -582,8 +581,8 @@ export function ServiceOrderAdminPanel() {
             Gestão de Serviços Informáticos · HD Computer
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-            Inicie sessão com o seu e-mail e palavra-passe de administrador para gerir as
-            solicitações de serviços informáticos.
+            Inicie sessão com a sua conta Google administrativa para gerir as solicitações de
+            serviços informáticos.
           </p>
         </div>
 
@@ -593,17 +592,30 @@ export function ServiceOrderAdminPanel() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{authError}</span>
             </p>
-            {typeof window !== 'undefined' && (
-              <a
-                href={window.location.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 font-semibold text-[#0A1628] underline underline-offset-2 hover:text-[#1C3356]"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                Abrir painel num novo separador
-              </a>
-            )}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              {authError.includes('Consola Firebase') && (
+                <a
+                  href={FIREBASE_AUTH_PROVIDERS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#87631B] underline underline-offset-2 hover:text-[#0A1628]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Activar E-mail/Palavra-passe no Firebase Console
+                </a>
+              )}
+              {typeof window !== 'undefined' && (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0A1628] underline underline-offset-2 hover:text-[#1C3356]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Abrir painel num novo separador
+                </a>
+              )}
+            </div>
           </div>
         )}
 
@@ -616,104 +628,105 @@ export function ServiceOrderAdminPanel() {
           </div>
         )}
 
-        <form onSubmit={(e) => void handleEmailSignIn(e)} autoComplete="off" className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="service-admin-email"
-              className="mb-1.5 block text-xs font-bold text-[#0A1628]"
-            >
-              E-mail
-            </label>
-            <div className="relative">
-              <Mail
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="service-admin-email"
-                type="email"
-                autoComplete="off"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder={ADMIN_BOOTSTRAP_EMAIL}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pl-10 pr-3 text-sm text-[#0A1628] placeholder:text-slate-400 focus:border-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#F5B922]/40"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label
-                htmlFor="service-admin-password"
-                className="block text-xs font-bold text-[#0A1628]"
-              >
-                Palavra-passe
-              </label>
-              <button
-                type="button"
-                disabled={resettingPassword}
-                onClick={() => void handlePasswordReset()}
-                className="text-xs font-semibold text-[#1C3356] underline-offset-2 hover:underline cursor-pointer disabled:opacity-60"
-              >
-                {resettingPassword ? 'A enviar...' : 'Esqueci a palavra-passe'}
-              </button>
-            </div>
-            <div className="relative">
-              <Lock
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="service-admin-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Introduza a sua palavra-passe"
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pl-10 pr-10 text-sm text-[#0A1628] placeholder:text-slate-400 focus:border-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#F5B922]/40"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-[#0A1628] cursor-pointer"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
-
+        <div className="mt-5">
           <button
-            type="submit"
+            type="button"
             disabled={signingIn}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0A1628] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#1C3356] cursor-pointer disabled:opacity-60"
+            onClick={() => void handleSignIn()}
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#0A1628] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1C3356] cursor-pointer disabled:opacity-60"
           >
-            <Mail className="h-4 w-4 text-[#F5B922]" aria-hidden="true" />
-            {signingIn ? 'A iniciar sessão...' : 'Iniciar sessão com E-mail'}
+            <ShieldCheck className="h-4 w-4 text-[#F5B922]" aria-hidden="true" />
+            {signingIn ? 'A autenticar...' : 'Continuar com Google'}
           </button>
-        </form>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-[#E2E8F0]" />
-          <span>ou</span>
-          <span className="h-px flex-1 bg-[#E2E8F0]" />
         </div>
 
-        <button
-          type="button"
-          disabled={signingIn}
-          onClick={() => void handleSignIn()}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-5 py-2 text-sm font-semibold text-[#0A1628] transition-colors hover:bg-[#F6F8FB] cursor-pointer disabled:opacity-60"
-        >
-          <ShieldCheck className="h-4 w-4 text-[#C29A42]" aria-hidden="true" />
-          Continuar com Google
-        </button>
+        <details className="mt-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+          <summary className="cursor-pointer select-none text-center text-xs font-semibold text-slate-600 hover:text-[#0A1628]">
+            Ou entrar com e-mail e palavra-passe
+          </summary>
+          <form onSubmit={(e) => void handleEmailSignIn(e)} autoComplete="off" className="mt-4 space-y-4">
+            <div>
+              <label
+                htmlFor="service-admin-email"
+                className="mb-1.5 block text-xs font-bold text-[#0A1628]"
+              >
+                E-mail
+              </label>
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="service-admin-email"
+                  type="email"
+                  autoComplete="off"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder={ADMIN_BOOTSTRAP_EMAIL}
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pl-10 pr-3 text-sm text-[#0A1628] placeholder:text-slate-400 focus:border-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#F5B922]/40"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="service-admin-password"
+                  className="block text-xs font-bold text-[#0A1628]"
+                >
+                  Palavra-passe
+                </label>
+                <button
+                  type="button"
+                  disabled={resettingPassword}
+                  onClick={() => void handlePasswordReset()}
+                  className="text-xs font-semibold text-[#1C3356] underline-offset-2 hover:underline cursor-pointer disabled:opacity-60"
+                >
+                  {resettingPassword ? 'A enviar...' : 'Esqueci a palavra-passe'}
+                </button>
+              </div>
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="service-admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Introduza a sua palavra-passe"
+                  className="w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pl-10 pr-10 text-sm text-[#0A1628] placeholder:text-slate-400 focus:border-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#F5B922]/40"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-[#0A1628] cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-5 py-2 text-sm font-semibold text-[#0A1628] transition-colors hover:bg-[#F6F8FB] cursor-pointer disabled:opacity-60"
+            >
+              <Mail className="h-4 w-4 text-[#87631B]" aria-hidden="true" />
+              {signingIn ? 'A iniciar sessão...' : 'Iniciar sessão com E-mail'}
+            </button>
+          </form>
+        </details>
 
         <p className="mt-4 text-center text-xs text-slate-400">
           Acesso reservado à conta administrativa ({ADMIN_BOOTSTRAP_EMAIL}).
